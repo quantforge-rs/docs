@@ -1,2 +1,37 @@
-# docs
-Source of docs.quantforge.rs: the versioned documentation site of QuantForge, generated from each release.
+# QuantForge docs
+
+The source of `docs.quantforge.rs`, the versioned documentation site of
+[QuantForge](https://github.com/quantforge-rs/quantforge), a deterministic,
+CLI-first trading systems framework in Rust.
+
+**The site isn't open yet.** Until it is, read the documentation in the
+[`quantforge` repository](https://github.com/quantforge-rs/quantforge#readme).
+
+## How it will work
+
+The documentation is written in `quantforge`, beside the code it describes. This
+repository turns it into a site with one version per minor release, and `/next`
+for what is on `main` and not released. The pages are generated, so a mistake in
+one is fixed in `quantforge`, and not here.
+
+[ADR 0001](docs/adr/0001-docs-platform.md) records the decisions behind this.
+
+## Working on it
+
+You need Node.js 24. Its `corepack` runs the pnpm version that `package.json`
+names.
+
+```bash
+corepack enable
+pnpm install
+pnpm dev     # http://localhost:3000
+pnpm gate    # formatting, lint, types, tests and build
+```
+
+`pnpm gate` is what CI runs, and a pull request has to pass it.
+[AGENTS.md](AGENTS.md) has the rules for commits, workflows and decisions, for
+coding agents and people alike.
+
+## License
+
+[MIT](LICENSE)
