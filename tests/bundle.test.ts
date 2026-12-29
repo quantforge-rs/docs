@@ -281,6 +281,12 @@ describe("a page", () => {
     const sentence = `${"word ".repeat(20)}ends in 0.3 here.`;
     assert.equal(await describe(`${sentence} ${sentence}`), sentence);
     assert.equal(await describe("word ".repeat(60)), `${"word ".repeat(39)}word…`);
+    // without a space, and with a character of two halves at the cut
+    assert.equal(await describe("x".repeat(300)), `${"x".repeat(199)}…`);
+    assert.equal(
+      await describe(`${"x".repeat(198)}${"🚀".repeat(9)}`),
+      `${"x".repeat(198)}…`,
+    );
   });
 
   it("starts with its title", async () => {
@@ -290,6 +296,14 @@ describe("a page", () => {
     ]);
     assert.deepEqual(await problems({ ...files, "docs/a.md": "\nText.\n\n# A\n" }), [
       "docs/a.md:2: stands before the page's title",
+    ]);
+    // what is above the README's title stops the title's page, once, and no other
+    const readme = "<p>A logo</p>\n\n# QuantForge\n\n## One\n\n## Two\n";
+    const split = (...pages: string[]) =>
+      problems({ "README.md": readme, "docs/nav.toml": nav(...pages) });
+    assert.deepEqual(await split("One", "Two"), []);
+    assert.deepEqual(await split("QuantForge", "One", "Two"), [
+      "README.md:1: stands before the page's title",
     ]);
   });
 });
@@ -615,6 +629,8 @@ describe("the CLI reference", () => {
       commands: [],
     };
     assert.deepEqual(await reference({}), { listed: false, ...none });
+    const version = { "tests/snapshots/version.txt": "quantforge 0.3.0\n" };
+    assert.deepEqual(await reference(version), { listed: false, ...none });
   });
 
   it("is refused in a format this exporter does not know", async () => {

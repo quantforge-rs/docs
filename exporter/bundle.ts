@@ -194,12 +194,14 @@ function readPage(
     pictures.add(identifier);
   });
 
-  const beforeTitle = source.tree.children.find(
-    (node) =>
-      span(node)[0] < source.headings[0].start &&
-      !(node.type === "html" && besideComments(node.value) === ""),
-  );
-  if (beforeTitle) problem(span(beforeTitle)[0], "stands before the page's title");
+  if (title === source.headings[0]) {
+    const beforeTitle = source.tree.children.find(
+      (node) =>
+        span(node)[0] < title.start &&
+        !(node.type === "html" && besideComments(node.value) === ""),
+    );
+    if (beforeTitle) problem(span(beforeTitle)[0], "stands before the page's title");
+  }
 
   visit(source.tree, (node, _, parent) => {
     const [start, end] = span(node);
@@ -261,7 +263,11 @@ function summary(paragraph: string): string {
   const limit = 200;
   if (paragraph.length <= limit) return paragraph;
   const sentences = /^.*[.!?](?=\s)/.exec(paragraph.slice(0, limit + 1))?.[0];
-  return sentences ?? `${paragraph.slice(0, paragraph.lastIndexOf(" ", limit - 1))}…`;
+  if (sentences) return sentences;
+  const space = paragraph.lastIndexOf(" ", limit - 1);
+  const words = paragraph.slice(0, space > 0 ? space : limit - 1);
+  // a cut without a space can part the two halves of one character
+  return `${words.replace(/[\ud800-\udbff]$/, "")}…`;
 }
 
 /** The parts of a source with their edits, and where each piece of the result is from. */

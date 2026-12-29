@@ -3,6 +3,16 @@ import { ExportError } from "./problems.ts";
 
 type Kind = "file" | "directory" | "other";
 
+/**
+ * This process's environment without Git's variables. A `GIT_DIR` that a hook or a caller
+ * set would name another repository than the one Git is pointed to.
+ */
+export function withoutGitVariables(): NodeJS.ProcessEnv {
+  const env = { ...process.env };
+  for (const name of Object.keys(env)) if (name.startsWith("GIT_")) delete env[name];
+  return env;
+}
+
 /** The commit that last changed a file, and when it was made, in UTC. */
 export interface Change {
   commit: string;
@@ -101,13 +111,12 @@ export class Commit {
   }
 
   #run(...args: string[]): Buffer {
-    const env = { ...process.env };
-    // a hook's or a caller's GIT_DIR would name another repository than `--repo`
-    for (const name of Object.keys(env)) if (name.startsWith("GIT_")) delete env[name];
+    // a partial clone fetches what it lacks unless it is told not to. By the option, and
+    // not by its variable, which a Git too old to know it passes over
+    const options = ["-C", this.#repo, "--no-lazy-fetch", "--literal-pathspecs"];
     try {
-      return execFileSync("git", ["-C", this.#repo, "--literal-pathspecs", ...args], {
-        // a partial clone fetches what it lacks unless it is told not to
-        env: { ...env, GIT_NO_LAZY_FETCH: "1", GIT_NO_REPLACE_OBJECTS: "1" },
+      return execFileSync("git", [...options, ...args], {
+        env: { ...withoutGitVariables(), GIT_NO_REPLACE_OBJECTS: "1" },
         maxBuffer: 1 << 28,
         stdio: ["ignore", "pipe", "pipe"],
       });

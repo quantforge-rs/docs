@@ -18,13 +18,14 @@ export function cliReference(commit: Commit): CliReference {
     const commands = readData(commit.text(DATA));
     return { kind: "commands", source: DATA, ...commit.lastChange(DATA), commands };
   }
-  const files = commit.files(`${SNAPSHOTS}/`, ".txt");
+  const files = commit
+    .files(`${SNAPSHOTS}/`, ".txt")
+    // the one snapshot that is not of a `--help`
+    .filter((file) => file !== `${SNAPSHOTS}/version.txt`);
   if (files.length === 0) {
     return { kind: "none", source: null, commit: null, updated: null, commands: [] };
   }
   const commands = files
-    // the one snapshot that is not of a `--help`
-    .filter((file) => file !== `${SNAPSHOTS}/version.txt`)
     .map((file) => readHelp(file, commit.text(file)))
     .sort((a, b) => (a.path < b.path ? -1 : 1));
   return {

@@ -142,6 +142,10 @@ included: `github-slugger` over the headings in order. A repeated heading takes
 An excluded page, and a heading of `README.md` that no page holds, are files of
 `quantforge` like any other, and a link to one leads to GitHub.
 
+A link to a line, such as `#L10` or `#L10-L20`, leads to GitHub too, whether or
+not the file is a page. In a Markdown file it is `…?plain=1#L10`, since GitHub
+numbers the lines there in the plain view alone.
+
 A link to a file, a directory, a heading or a line that the ref does not have
 fails the export. The message names the file and the line of the link.
 
@@ -189,6 +193,10 @@ is empty. A tag whose release has no section fails the export.
 `snapshot` reads the commit from the Git objects of the clone that `--repo`
 names. It does not read the working tree, so a changed file there changes
 nothing in the bundle. It runs nothing from the repository and fetches nothing.
+
+It needs Git 2.45 or newer, for the option that keeps a partial clone from
+fetching what it lacks. An older Git refuses the option, and nothing is
+exported.
 
 It needs the whole history, since a page names the commit that last changed it.
 A shallow clone is refused: it would name the wrong one.

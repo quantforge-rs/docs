@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after } from "node:test";
+import { withoutGitVariables } from "../exporter/git.ts";
 
 const made: string[] = [];
 after(() => {
@@ -22,7 +23,7 @@ export function git(directory: string, ...args: string[]): string {
 
 function run(directory: string, args: string[], date: string): string {
   const env = {
-    ...process.env,
+    ...withoutGitVariables(),
     GIT_AUTHOR_DATE: date,
     GIT_COMMITTER_DATE: date,
     GIT_CONFIG_GLOBAL: "/dev/null",
