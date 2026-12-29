@@ -1,0 +1,15 @@
+reviews:
+  # CodeRabbit approves a pull request or requests changes. `main` requires one
+  # approval, which GitHub does not let the one maintainer give their own pull
+  # request, so a merge waits for CodeRabbit's.
+  auto_approvals:
+    enabled: true
+    # Refuse the author's `@coderabbitai approve` and `resolve`: they close
+    # every thread without a fix.
+    allow_author_approval: false
+  # A review that ends in an error fails the required `CodeRabbit` check.
+  fail_commit_status: true
+  auto_review:
+    enabled: true
+    # Never pause: a paused review is skipped, and a skipped check passes.
+    auto_pause_after_reviewed_commits: 0
