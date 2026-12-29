@@ -43,6 +43,17 @@ pnpm gate
 runs the same command. Run it before proposing a commit. `pnpm check:fix`
 writes the formatting and the safe lint fixes.
 
+## The exporter
+
+`exporter/` turns a ref of `quantforge` into a docs bundle, and
+[BUNDLE.md](BUNDLE.md) is the contract its readers build on. A change to what
+comes out changes that page too. The same ref gives the same bytes: nothing of
+the run, the machine or the working tree goes into a bundle, and lists are
+sorted without a locale. `tests/snapshot.test.ts` ties the bytes to `EXPORTER`
+in `exporter/bundle.ts`, which every change to them raises.
+
+The exporter reads `quantforge` and never runs anything from it.
+
 ## Workflows
 
 - Every action is pinned to a full commit SHA, with its version in a comment.
