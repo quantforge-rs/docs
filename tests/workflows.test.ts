@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { parse } from "yaml";
+import { isScalar, parse, parseDocument, visit } from "yaml";
 
 const directory = join(import.meta.dirname, "../.github/workflows");
 
@@ -13,8 +13,24 @@ const workflows = readdirSync(directory)
     return { name, text, content: parse(text) };
   });
 
-/** An action pinned to a full commit SHA, with the version it stands for in a comment. */
-const pinned = /uses:\s+[\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+(\.\d+)*$/;
+/**
+ * The `uses` entries that are not an action pinned to a full commit SHA with the version it
+ * stands for in a comment. It reads the parsed file, so no spelling of an entry escapes it.
+ */
+function looseActions(text: string): string[] {
+  const loose: string[] = [];
+  visit(parseDocument(text), {
+    Pair(_, { key, value }) {
+      if (!isScalar(key) || key.value !== "uses") return;
+      const pinned =
+        isScalar(value) &&
+        /^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/.test(String(value.value)) &&
+        /^ v\d+(\.\d+)*$/.test(value.comment ?? "");
+      if (!pinned) loose.push(String(value));
+    },
+  });
+  return loose;
+}
 
 describe("workflows", () => {
   it("are found", () => {
@@ -23,10 +39,7 @@ describe("workflows", () => {
 
   for (const { name, text, content } of workflows) {
     it(`${name} pins every action to a commit SHA and names its version`, () => {
-      const loose = text
-        .split("\n")
-        .filter((line) => /^\s*(- )?uses:/.test(line) && !pinned.test(line));
-      assert.deepEqual(loose, []);
+      assert.deepEqual(looseActions(text), []);
     });
 
     it(`${name} starts every job with a token that only reads`, () => {
@@ -47,5 +60,36 @@ describe("workflows", () => {
     assert.ok(job, "ci.yml has no job named gate");
     assert.equal(job.name ?? "gate", "gate");
     assert.ok(job.steps.some((step: { run?: string }) => step.run === "pnpm gate"));
+  });
+});
+
+describe("the check of pinned actions", () => {
+  const sha = "0123456789abcdef0123456789abcdef01234567";
+  const job = (step: string) => `jobs:\n  a:\n    steps:\n${step}\n      - run: "true"\n`;
+
+  it("takes a full commit SHA with its version, whatever follows the step", () => {
+    const step = `      - uses: a/b/c@${sha} # v1.2.3`;
+    assert.deepEqual(looseActions(job(step)), []);
+    assert.deepEqual(looseActions(job(`${step}\n        with:\n          d: e`)), []);
+    assert.deepEqual(looseActions(job(`${step}\n      # a note on the next step`)), []);
+  });
+
+  for (const [form, step] of [
+    ["a tag", "      - uses: a/b@v7"],
+    ["a short SHA", "      - uses: a/b@0123456 # v7.0.0"],
+    ["a SHA without its version", `      - uses: a/b@${sha}`],
+    ["a tag after extra spaces", "      -  uses: a/b@v7"],
+    ["a tag under a quoted key", '      - "uses": a/b@v7'],
+    ["a tag in a flow mapping", "      - { uses: a/b@v7 }"],
+    ["a tag on a later line of its step", "      - name: c\n        uses: a/b@v7"],
+  ]) {
+    it(`refuses ${form}`, () => {
+      assert.equal(looseActions(job(step)).length, 1);
+    });
+  }
+
+  it("refuses a reusable workflow named by a branch", () => {
+    const text = "jobs:\n  a:\n    uses: a/b/.github/workflows/c.yml@main\n";
+    assert.equal(looseActions(text).length, 1);
   });
 });
