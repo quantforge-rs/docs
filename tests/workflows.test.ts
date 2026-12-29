@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { isScalar, parse, parseDocument, visit } from "yaml";
+import { isPair, isScalar, parse, parseDocument, visit } from "yaml";
 
 const directory = join(import.meta.dirname, "../.github/workflows");
 
@@ -14,14 +14,17 @@ const workflows = readdirSync(directory)
   });
 
 /**
- * The `uses` entries that are not an action pinned to a full commit SHA with the version it
- * stands for in a comment. It reads the parsed file, so no spelling of an entry escapes it.
+ * The actions and reusable workflows that are not pinned to a full commit SHA with the
+ * version it stands for in a comment. It reads the parsed file, so no spelling of an entry
+ * escapes it, and only a job's and a step's own `uses`, so a variable of that name is none.
  */
 function looseActions(text: string): string[] {
   const loose: string[] = [];
   visit(parseDocument(text), {
-    Pair(_, { key, value }) {
+    Pair(_, { key, value }, ancestors) {
       if (!isScalar(key) || key.value !== "uses") return;
+      const place = ancestors.filter(isPair).map((pair) => String(pair.key));
+      if (!/^jobs\/[^/]+(\/steps)?$/.test(place.join("/"))) return;
       const pinned =
         isScalar(value) &&
         /^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/.test(String(value.value)) &&
@@ -72,6 +75,15 @@ describe("the check of pinned actions", () => {
     assert.deepEqual(looseActions(job(step)), []);
     assert.deepEqual(looseActions(job(`${step}\n        with:\n          d: e`)), []);
     assert.deepEqual(looseActions(job(`${step}\n      # a note on the next step`)), []);
+  });
+
+  it("leaves alone a variable, an input or a job that is named uses", () => {
+    const step = `      - uses: a/b@${sha} # v1\n        with:\n          uses: c`;
+    assert.deepEqual(looseActions(job(step)), []);
+    assert.deepEqual(looseActions(job("      - env:\n          uses: production")), []);
+    assert.deepEqual(looseActions("env:\n  uses: production\n"), []);
+    assert.deepEqual(looseActions("jobs:\n  a:\n    env:\n      uses: production\n"), []);
+    assert.deepEqual(looseActions("jobs:\n  uses:\n    runs-on: ubuntu-latest\n"), []);
   });
 
   for (const [form, step] of [
