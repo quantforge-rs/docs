@@ -1,0 +1,67 @@
+# The navigation of a ref that has no `docs/nav.toml`: the releases before 0.3,
+# whose documentation is the README and a few files beside it, and the commits
+# up to the one that added that file. The format is that of `docs/nav.toml` in
+# `quantforge`, and BUNDLE.md says what differs here: what a ref does not have
+# is passed over, and a page under `docs/` that is not named here goes into a
+# last section.
+#
+# The README's title is listed, so its page holds every part of the README that
+# is not a page of its own.
+
+format = 1
+
+[[sections]]
+title = "Get started"
+pages = [
+  { heading = "QuantForge", audience = "users" },
+  { heading = "Install", audience = "users" },
+  { heading = "Quickstart", audience = "users" },
+]
+
+[[sections]]
+title = "Guides"
+pages = [
+  { heading = "Determinism contract", audience = "users" },
+  { heading = "Docker", audience = "operators" },
+]
+
+[[sections]]
+title = "CLI reference"
+pages = [
+  { file = "docs/cli.json", audience = "users" },
+]
+
+[[sections]]
+title = "Operations"
+pages = [
+  { heading = "Scope and guardrails", audience = "operators" },
+  { heading = "Credentials", audience = "operators" },
+  { file = "SECURITY.md", audience = "operators" },
+]
+
+[[sections]]
+title = "Contributing"
+pages = [
+  { file = "CONTRIBUTING.md", audience = "contributors" },
+  { heading = "Local development", audience = "contributors" },
+]
+
+[[sections]]
+title = "Changelog"
+pages = [
+  { file = "CHANGELOG.md", audience = "users" },
+]
+
+# As `docs/nav.toml` has them.
+
+[[exclude]]
+file = "docs/automation-requirements.md"
+reason = "traces the automation's requirements to the stories that deliver them: a plan, and no guide to anything released"
+
+[[exclude]]
+file = "docs/shared-model.md"
+reason = "tracks, story by story, the changes the automation's model needed: a record of the work"
+
+[[exclude]]
+file = "docs/parity/matrix.md"
+reason = "a generated table of every cell a release has to prove, which docs/parity/README.md explains and links to"

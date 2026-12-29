@@ -1,0 +1,189 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+import { EXPORTER, sha256 } from "../exporter/bundle.ts";
+import { git, nav, repository, temporary, write } from "./repository.ts";
+
+const command = join(import.meta.dirname, "../exporter/snapshot.ts");
+
+interface Options {
+  cwd?: string;
+  env?: Record<string, string>;
+  node?: string[];
+}
+
+function snapshot(args: string[], { cwd, env, node = [] }: Options = {}) {
+  return spawnSync(process.execPath, [...node, command, ...args], {
+    cwd,
+    env: { ...process.env, ...env },
+    encoding: "utf8",
+  });
+}
+
+function read(directory: string): Map<string, string> {
+  const entries = readdirSync(directory, { recursive: true, withFileTypes: true });
+  const paths = entries
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name));
+  return new Map(
+    paths
+      .sort()
+      .map((path) => [path.slice(directory.length + 1), readFileSync(path, "utf8")]),
+  );
+}
+
+/** A release with something of everything a bundle is made from. */
+function release(): string {
+  return repository(
+    [
+      {
+        "README.md":
+          "# QuantForge\n\n## 🚀 Start\n\nSee [A](docs/a.md#two), or [below](#more).\n\n### More\n",
+        "docs/a.md":
+          "# A\n\nPass `<REMOTE>`, or <REMOTE>.\n\n<!-- a note -->\n\n## Two\n",
+        "CHANGELOG.md":
+          "# Changelog\n\n## [Unreleased]\n\n## [0.3.0]\n\n- [lib](src/lib.rs)\n",
+        "src/lib.rs": "//! QuantForge\n",
+        "docs/cli.json": '{ "format": 1, "commands": [{ "path": "quantforge" }] }\n',
+        "docs/nav.toml": nav("🚀 Start", "docs/a.md", "CHANGELOG.md", "docs/cli.json"),
+      },
+      { "docs/a.md": "# A\n\nPass <REMOTE>, or {none}.\n\n## Two\n" },
+    ],
+    "v0.3.0",
+  );
+}
+
+describe("snapshot", () => {
+  it("gives the same bytes for a ref, wherever and whenever it runs", () => {
+    const repo = release();
+    const [first, second] = [temporary(), temporary()];
+    const one = snapshot(["--ref", "v0.3.0", "--out", first, "--repo", repo]);
+    assert.equal(one.status, 0, one.stderr);
+
+    // another clone, left dirty, in another place, time zone, language and year
+    const clone = join(temporary(), "clone");
+    git(repo, "clone", "--quiet", repo, clone);
+    git(clone, "checkout", "--quiet", "--detach", "HEAD~1");
+    write(clone, { "docs/a.md": "# Changed\n", "docs/new.md": "# New\n" });
+    const clock =
+      "data:text/javascript,const D=Date;globalThis.Date=class extends D{constructor(...a){super(...(a.length?a:[0]))}static now(){return 0}}";
+    const two = snapshot(["--ref", "v0.3.0", "--out", ".", "--repo", clone], {
+      cwd: second,
+      env: { TZ: "Pacific/Auckland", LC_ALL: "tr_TR.UTF-8", GIT_DIR: "/nowhere" },
+      node: ["--import", clock],
+    });
+    assert.equal(two.status, 0, two.stderr);
+
+    assert.equal(two.stdout, one.stdout);
+    assert.deepEqual(read(second), read(first));
+    assert.ok(read(first).size > 5);
+  });
+
+  it("gives the bytes that belong to the exporter's version", () => {
+    const out = temporary();
+    snapshot(["--ref", "v0.3.0", "--out", out, "--repo", release()]);
+    const manifest = read(out).get("manifest.json") ?? "";
+    assert.deepEqual(
+      { exporter: EXPORTER, manifest: sha256(manifest) },
+      {
+        exporter: 1,
+        manifest: "cadb5a883cb6ee07d310cb86d2046870ab757ca9c9527763cac5ccf384b4d281",
+      },
+      "a ref is exported to other bytes than before: raise EXPORTER, then write both here",
+    );
+  });
+
+  it("fetches nothing that the clone lacks", () => {
+    const repo = release();
+    git(repo, "config", "uploadpack.allowFilter", "true");
+    const clone = join(temporary(), "clone");
+    git(
+      repo,
+      "clone",
+      "--quiet",
+      "--no-checkout",
+      "--filter=blob:none",
+      `file://${repo}`,
+      clone,
+    );
+    const out = temporary();
+    const { status, stderr } = snapshot([
+      "--ref",
+      "v0.3.0",
+      "--out",
+      out,
+      "--repo",
+      clone,
+    ]);
+    assert.equal(status, 1);
+    assert.match(stderr, /git cannot read/);
+    assert.deepEqual(readdirSync(out), []);
+  });
+
+  it("refuses a shallow clone, which knows no page's last change", () => {
+    const clone = join(temporary(), "clone");
+    git(temporary(), "clone", "--quiet", "--depth=1", `file://${release()}`, clone);
+    const { status, stderr } = snapshot([
+      "--ref",
+      "v0.3.0",
+      "--out",
+      temporary(),
+      "--repo",
+      clone,
+    ]);
+    assert.equal(status, 1);
+    assert.match(stderr, /is a shallow clone/);
+  });
+
+  it("replaces a bundle, and nothing that is not one", () => {
+    const repo = release();
+    const out = join(temporary(), "new/v0.3");
+    const run = () => snapshot(["--ref", "v0.3.0", "--out", out, "--repo", repo]);
+    assert.equal(run().status, 0);
+    const first = read(out);
+    write(out, { "pages/gone.md": "# Of an earlier export\n" });
+    assert.equal(run().status, 0);
+    assert.deepEqual(read(out), first);
+
+    write(out, { "notes.txt": "mine" });
+    const refused = run();
+    assert.equal(refused.status, 1);
+    assert.match(refused.stderr, /holds something else than a bundle/);
+    assert.equal(readFileSync(join(out, "notes.txt"), "utf8"), "mine");
+
+    rmSync(out, { recursive: true });
+    mkdirSync(join(out, "pages"), { recursive: true });
+    assert.equal(run().status, 1);
+  });
+
+  it("writes nothing where the export fails, and names every place", () => {
+    const repo = repository([
+      { "README.md": "# QuantForge\n\n[x](a.md)\n\n[x](b.md)\n" },
+    ]);
+    const out = join(temporary(), "out");
+    const { status, stderr } = snapshot(["--ref", "main", "--out", out, "--repo", repo]);
+    assert.equal(status, 1);
+    assert.equal(
+      stderr,
+      "README.md:3: the link a.md leads to a.md, which is not there\n" +
+        "README.md:5: the link b.md leads to b.md, which is not there\n" +
+        "\nmain was not exported: 2 to fix\n",
+    );
+    assert.ok(!existsSync(out));
+  });
+
+  it("says what is wrong with a ref, a clone or an option", () => {
+    const repo = release();
+    const run = (...args: string[]) => {
+      const { status, stderr } = snapshot(["--out", join(repo, "out"), ...args]);
+      return `${status} ${stderr}`;
+    };
+    assert.match(run("--ref", "v9", "--repo", repo), /^1 .* has no ref v9\n/);
+    assert.match(run("--ref=--all", "--repo", repo), /^1 .* has no ref --all\n/);
+    assert.match(run("--ref", "main", "--repo", temporary()), /^1 git cannot read /);
+    assert.match(run(), /^2 Usage: /);
+    assert.match(run("--ref", "main", "--verify"), /^2 Unknown option '--verify'/);
+  });
+});
