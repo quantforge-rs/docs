@@ -13,6 +13,7 @@ import {
 import {
   besideComments,
   compileProblems,
+  countWords,
   lineAt,
   plainText,
   readSource,
@@ -27,7 +28,7 @@ import { ExportError } from "./problems.ts";
 export const FORMAT = 1;
 
 /** Raise it with every change to the bytes that a ref is exported to. */
-export const EXPORTER = 1;
+export const EXPORTER = 2;
 
 export interface Bundle {
   ref: string;
@@ -35,6 +36,21 @@ export interface Bundle {
   version: string;
   /** The text of each file, by its path, in the order of the paths. */
   files: Map<string, string>;
+  report: Report;
+}
+
+/** What `snapshot` says of a bundle. None of it is in the bundle but `excluded`. */
+export interface Report {
+  pages: number;
+  words: number;
+  links: Links;
+  excluded: { file: string; heading: string | null; reason: string }[];
+}
+
+/** The addresses that the export changed, by where they lead now. */
+interface Links {
+  toPages: number;
+  toGitHub: number;
 }
 
 /** Exports a ref of the clone at `repo`. BUNDLE.md describes what comes out. */
@@ -88,16 +104,31 @@ export async function buildBundle(repo: string, ref: string): Promise<Bundle> {
 
   const problems = routeProblems(sections.flatMap((section) => section.pages));
   const files = new Map<string, string>();
+  const links: Links = { toPages: 0, toGitHub: 0 };
+  let words = 0;
   for (const page of pages) {
-    const { text, problems: found } = await renderPage(page, places);
-    files.set(pageFile(page), text);
-    problems.push(...found);
+    const rendered = await renderPage(page, places);
+    files.set(pageFile(page), rendered.text);
+    problems.push(...rendered.problems);
+    links.toPages += rendered.links.toPages;
+    links.toGitHub += rendered.links.toGitHub;
+    words += rendered.words;
   }
   if (problems.length > 0) throw new ExportError(problems);
 
   const left = readme.headings.filter((heading) => !places.headings.has(heading));
+  const named = new Set([
+    README,
+    ...[...entries, ...nav.exclude].map(({ file }) => file),
+  ]);
+  const unnamed = commit.files("", ".md").filter((file) => !named.has(file));
   const excluded = [
     ...nav.exclude.map(({ file, reason }) => ({ file, heading: null, reason })),
+    ...unnamed.map((file) => ({
+      file,
+      heading: null,
+      reason: "outside docs/, and the navigation does not list it",
+    })),
     ...left.map(({ text }) => ({
       file: README,
       heading: text,
@@ -120,7 +151,8 @@ export async function buildBundle(repo: string, ref: string): Promise<Bundle> {
   };
   files.set("manifest.json", json(manifest));
   const ordered = [...files].sort(([a], [b]) => (a < b ? -1 : 1));
-  return { ref, commit: commit.sha, version, files: new Map(ordered) };
+  const report = { pages: pages.length, words, links, excluded };
+  return { ref, commit: commit.sha, version, files: new Map(ordered), report };
 }
 
 export function sha256(text: string): string {
@@ -158,7 +190,7 @@ async function renderPage(page: Page, places: Places) {
   const problem = (offset: number, what: string) =>
     problems.push(`${source.path}:${lineAt(source.text, offset)}: ${what}`);
 
-  const { edits, description } = readPage(page, places, problem);
+  const { edits, description, links } = readPage(page, places, problem);
   const { body, origin } = assemble(source, parts, edits);
   for (const { offset, reason } of await compileProblems(body)) {
     problem(origin(offset), reason);
@@ -173,7 +205,8 @@ async function renderPage(page: Page, places: Places) {
   const lines = Object.entries(front).map(
     ([key, value]) => `${key}: ${JSON.stringify(value)}`,
   );
-  return { text: `---\n${lines.join("\n")}\n---\n\n${body}`, problems };
+  const text = `---\n${lines.join("\n")}\n---\n\n${body}`;
+  return { text, problems, links, words: countWords(body) };
 }
 
 /** The edits that make a page of its parts of the source, and the page's description. */
@@ -181,11 +214,12 @@ function readPage(
   page: Page,
   places: Places,
   problem: (offset: number, what: string) => void,
-): { edits: Edit[]; description: string } {
+): { edits: Edit[]; description: string; links: Links } {
   const { source, parts, anchors } = page;
   const [title] = anchors.keys();
   const raise = title.depth - 1;
   const edits: Edit[] = [];
+  const links: Links = { toPages: 0, toGitHub: 0 };
   let description = "";
   const defined = new Set<string>();
   const used: { id: string; start: number }[] = [];
@@ -234,7 +268,9 @@ function readPage(
           (node.type === "definition" && pictures.has(node.identifier));
         try {
           const to = rewrite(places, page, node.url, image);
-          if (to !== node.url) edits.push(readdress(source, node, to));
+          if (to === node.url) break;
+          edits.push(readdress(source, node, to));
+          links[/^[/#]/.test(to) ? "toPages" : "toGitHub"] += 1;
         } catch (error) {
           problem(start, `the link ${node.url} ${(error as Error).message}`);
         }
@@ -255,7 +291,7 @@ function readPage(
   for (const { id, start } of used) {
     if (!defined.has(id)) problem(start, `[${id}] is defined on another page`);
   }
-  return { edits, description };
+  return { edits, description, links };
 }
 
 /** The first sentences of a paragraph, or its first words, within 200 characters. */

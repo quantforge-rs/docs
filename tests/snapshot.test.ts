@@ -45,6 +45,7 @@ function release(): string {
           "# A\n\nPass `<REMOTE>`, or <REMOTE>.\n\n<!-- a note -->\n\n## Two\n",
         "CHANGELOG.md":
           "# Changelog\n\n## [Unreleased]\n\n## [0.3.0]\n\n- [lib](src/lib.rs)\n",
+        "RELEASE.md": "# Release\n",
         "src/lib.rs": "//! QuantForge\n",
         "docs/cli.json": '{ "format": 1, "commands": [{ "path": "quantforge" }] }\n',
         "docs/nav.toml": nav("🚀 Start", "docs/a.md", "CHANGELOG.md", "docs/cli.json"),
@@ -88,10 +89,31 @@ describe("snapshot", () => {
     assert.deepEqual(
       { exporter: EXPORTER, manifest: sha256(manifest) },
       {
-        exporter: 1,
-        manifest: "cadb5a883cb6ee07d310cb86d2046870ab757ca9c9527763cac5ccf384b4d281",
+        exporter: 2,
+        manifest: "214718e3eda834ab1d2f4dc0c20633f47252d89ef53449fc4b4a13c0ade677b0",
       },
       "a ref is exported to other bytes than before: raise EXPORTER, then write both here",
+    );
+  });
+
+  it("reports the pages, the words, the links it changed and what it leaves out", () => {
+    const repo = release();
+    const out = temporary();
+    const { stdout } = snapshot(["--ref", "v0.3.0", "--out", out, "--repo", repo]);
+    assert.equal(
+      stdout,
+      `ref: v0.3.0
+commit: ${git(repo, "rev-parse", "main").trim()}
+version: v0.3
+pages: 3
+words: 15
+links rewritten to pages: 1
+links pinned to GitHub: 1
+manifest: sha256 ${sha256(read(out).get("manifest.json") ?? "")}
+excluded: 2
+  RELEASE.md: outside docs/, and the navigation does not list it
+  README.md, "QuantForge": the navigation does not list it
+`,
     );
   });
 

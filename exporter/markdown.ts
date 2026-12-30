@@ -68,6 +68,11 @@ export function plainText(node: Nodes): string {
     .trim();
 }
 
+/** The words of a page as it is written, code included, without marks that stand alone. */
+export function countWords(page: string): number {
+  return page.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
+}
+
 export function span(node: Nodes): [start: number, end: number] {
   const start = node.position?.start.offset;
   const end = node.position?.end.offset;

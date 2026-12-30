@@ -55,8 +55,8 @@ order:
 | `route`       | its address on the site, such as `/v0.2/changelog`                              |
 | `file`        | its file in the bundle: one under `pages/`, or `cli.json` for the CLI reference |
 
-`excluded` lists the pages under `docs/` and the headings of `README.md` that
-the ref has and the bundle leaves out, so that none is missing without a word:
+`excluded` lists every Markdown file and every heading of `README.md` that the
+ref has and the bundle leaves out, so that none is missing without a word:
 
 | Key of an exclusion | Holds                                                                        |
 | ------------------- | ---------------------------------------------------------------------------- |
@@ -203,6 +203,18 @@ A shallow clone is refused: it would name the wrong one.
 
 `--out` names a directory that is new, empty or a bundle, which is replaced. An
 export that fails writes nothing, and lists everything that has to be fixed.
+
+One that succeeds prints a report:
+
+| Line                       | Says                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------ |
+| `pages`                    | the files under `pages/`                                                       |
+| `words`                    | the words in them, code included and front matter not                          |
+| `links rewritten to pages` | the links whose address the export changed to a page's route or to an anchor   |
+| `links pinned to GitHub`   | the links, and images, whose address it changed to one on GitHub at the commit |
+| `excluded`                 | what `nav.json` lists under `excluded`, each with its reason                   |
+
+An address that several links share by a reference counts once.
 
 ## Changing the format
 
