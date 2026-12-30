@@ -15,6 +15,20 @@ This page describes format `1`. A reader refuses a format it does not know.
 pnpm snapshot --ref v0.2.0 --out /tmp/v0.2 --repo ../quantforge
 ```
 
+## The bundle of `main`
+
+The bundle of `quantforge`'s `main` is published at an address that stays:
+
+- <https://github.com/quantforge-rs/docs/releases/download/next/bundle.tar.gz>
+- <https://github.com/quantforge-rs/docs/releases/download/next/manifest.json>
+
+The archive has the bundle at its top, with its `manifest.json`. The second file
+is a copy of that one, small enough to ask whether there is something new. The
+two are replaced one after the other, so take the manifest of the archive for
+what the archive holds. Its `commit` says how recent the bundle is: it is made
+on every push to `main` of this repository, and not on one to `quantforge`.
+[ADR 0002](docs/adr/0002-bundle-of-main.md) has the reasons.
+
 ## Layout
 
 ```text

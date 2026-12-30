@@ -61,6 +61,8 @@ The exporter reads `quantforge` and never runs anything from it.
   widens only what it needs.
 - A checkout sets `persist-credentials: false`, unless its job pushes.
 - No workflow uses `pull_request_target` or `workflow_run`.
+- `bundles` exports every release and `main` of `quantforge` on each pull
+  request, and publishes the bundle of `main` from here on each push to `main`.
 - Branch protection requires the check `gate` by name, so a renamed job blocks
   every merge.
 
