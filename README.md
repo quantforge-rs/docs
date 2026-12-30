@@ -16,14 +16,15 @@ one is fixed in `quantforge`, and not here.
 
 Between the two stands the docs bundle: the documentation at one ref of
 `quantforge`, as files that are the same for everyone who exports it.
-[BUNDLE.md](BUNDLE.md) describes them, and `pnpm snapshot` makes one:
+[BUNDLE.md](BUNDLE.md) describes them and has the address where the bundle of
+`main` is published. `pnpm snapshot` makes one:
 
 ```bash
 git clone https://github.com/quantforge-rs/quantforge ../quantforge
 pnpm snapshot --ref v0.2.0 --out /tmp/v0.2
 ```
 
-[ADR 0001](docs/adr/0001-docs-platform.md) records the decisions behind this.
+[docs/adr/](docs/adr/) records the decisions behind this.
 
 ## Working on it
 

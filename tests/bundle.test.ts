@@ -138,15 +138,25 @@ reason = "a plan"
     ]);
   });
 
-  it("says what it leaves out", async () => {
-    const { excluded } = JSON.parse(read(await bundle(files), "nav.json"));
+  it("says what it leaves out, wherever in the repository it is", async () => {
+    const more = {
+      "RELEASE.md": "# Release\n",
+      "spikes/a/README.md": "# A spike\n",
+      "spikes/a/notes.txt": "no page\n",
+    };
+    const made = await bundle({ ...files, ...more });
+    const { excluded } = JSON.parse(read(made, "nav.json"));
     const reason = "the navigation does not list it";
+    const outside = `outside docs/, and ${reason}`;
     assert.deepEqual(excluded, [
       { file: "docs/plan.md", heading: null, reason: "a plan" },
+      { file: "RELEASE.md", heading: null, reason: outside },
+      { file: "spikes/a/README.md", heading: null, reason: outside },
       { file: "README.md", heading: "QuantForge", reason },
       { file: "README.md", heading: "Rest", reason },
       { file: "README.md", heading: "Below", reason },
     ]);
+    assert.deepEqual(made.report.excluded, excluded);
   });
 
   it("splits the README along its headings, which move up with their page", async () => {
@@ -407,6 +417,19 @@ describe("a link", () => {
       body(made, "pages/guide/other.md"),
       "# Other\n\n## Again\n\n[d](/next/guide/start#again) [e](#again)\n",
     );
+  });
+
+  it("is counted by where it leads now, if the export changed it", async () => {
+    const count = async (markdown: string) => {
+      const page = { "docs/dir/b.md": `# B\n\n${markdown}\n` };
+      return (await bundle({ ...files, ...page })).report.links;
+    };
+    // the README's own: a, c, d and e lead to pages, and b to GitHub
+    const unchanged = "[x](#b) <https://example.com> `[x](../a.md)`";
+    assert.deepEqual(await count(unchanged), { toPages: 4, toGitHub: 1 });
+    const changed =
+      "[x](../a.md) [y] [y]\n\n[y]: ../plan.md\n\n![z](../../src/a%20(b).rs)";
+    assert.deepEqual(await count(changed), { toPages: 5, toGitHub: 3 });
   });
 
   it("that leads nowhere fails the export, with every file and line", async () => {

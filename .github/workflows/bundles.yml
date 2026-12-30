@@ -1,0 +1,82 @@
+name: bundles
+
+# Exports every release of quantforge and its `main` with the exporter as it is
+# here. A pull request shows in its run whether they still export, and a push to
+# `main` publishes the bundle of quantforge's `main` too (docs/adr/0002).
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # a run that publishes is left to finish
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # read, and never run: the whole history, since a page names its last change
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: quantforge-rs/quantforge
+          path: quantforge
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Export every release and main, with a report of each
+        # named, so that a failure to the left of a pipe fails the step
+        shell: bash
+        run: |
+          for ref in $(git -C quantforge tag --list 'v*' --sort=version:refname) main; do
+            {
+              echo "## $ref"
+              echo '```text'
+              pnpm --silent snapshot --ref "$ref" --out "bundles/$ref" --repo quantforge
+              echo '```'
+            } | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundles
+          path: bundles
+          if-no-files-found: error
+
+  # apart from the export, so that no package runs where the token can write
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: export
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bundles
+          path: bundles
+      - name: Put the bundle of main in place of the one before
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tar -czf bundle.tar.gz -C bundles/main .
+          gh release view next > /dev/null ||
+            gh release create next --prerelease \
+              --title "The docs bundle of quantforge's main" \
+              --notes "Not a release: the documentation on \`main\` of quantforge, replaced by every new export. BUNDLE.md says what is in it."
+          gh release upload next bundle.tar.gz bundles/main/manifest.json --clobber

@@ -5,7 +5,8 @@ import { writeBundle } from "./write.ts";
 
 const USAGE = `Usage: pnpm snapshot --ref <ref> --out <dir> [--repo <dir>]
 
-Exports the documentation of quantforge at a ref to a docs bundle (BUNDLE.md).
+Exports the documentation of quantforge at a ref to a docs bundle (BUNDLE.md), and
+reports its pages, its words, the links it changed and what it leaves out.
 
   --ref <ref>    a tag, a branch or a commit of the clone
   --out <dir>    where the bundle goes: a new or empty directory, or a bundle to replace
@@ -38,12 +39,19 @@ const { ref, out, repo } = options();
 try {
   const bundle = await buildBundle(repo, ref);
   writeBundle(out, bundle);
-  const pages = [...bundle.files.keys()].filter((path) => path.endsWith(".md"));
+  const { pages, words, links, excluded } = bundle.report;
   console.log(`ref: ${ref}
 commit: ${bundle.commit}
 version: ${bundle.version}
-pages: ${pages.length}
-manifest: sha256 ${sha256(bundle.files.get("manifest.json") ?? "")}`);
+pages: ${pages}
+words: ${words}
+links rewritten to pages: ${links.toPages}
+links pinned to GitHub: ${links.toGitHub}
+manifest: sha256 ${sha256(bundle.files.get("manifest.json") ?? "")}
+excluded: ${excluded.length}`);
+  for (const { file, heading, reason } of excluded) {
+    console.log(`  ${file}${heading === null ? "" : `, "${heading}"`}: ${reason}`);
+  }
 } catch (error) {
   if (!(error instanceof ExportError)) throw error;
   for (const problem of error.problems) console.error(problem);
