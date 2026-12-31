@@ -156,8 +156,13 @@ nothing is built. It needs access to the project `docs` of the Vercel team
    vercel rollback https://docs-<id>-quantforge-rs.vercel.app --scope quantforge-rs
    ```
 
-2. Check it: `curl -sI https://docs.quantforge.rs/` answers `307` with the latest
-   release as its `location`.
+2. Check that the domain is at that deployment, whose `url` this shows, and that the
+   page which broke is well again:
+
+   ```bash
+   vercel inspect https://docs.quantforge.rs --scope quantforge-rs
+   ```
+
 3. Revert the change on `main` by a pull request.
 4. **Take the rollback back.** Until then Vercel gives the domain to no new deployment,
    so no merge goes live, and `/next` stays as old as the deployment that was put back.
