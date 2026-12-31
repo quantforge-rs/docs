@@ -22,3 +22,5 @@ Do not open a public issue for:
 - secret management flaws
 - supply-chain security concerns that are not yet patched
 - vulnerabilities that could put exchange credentials or user data at risk
+
+See the [changelog](/v0.2/changelog#no-such-heading).
