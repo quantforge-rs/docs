@@ -83,8 +83,13 @@ async function next(): Promise<void> {
 
 /** The commit of quantforge that the last build of the site is known to have, if any is. */
 function builtCommit(): string | null {
-  const { assets } = gh("GET", `${DOCS}/releases/tags/next`);
-  const manifest = assets.find(({ name }: { name: string }) => name === "manifest.json");
+  // by the list, since a release that is not there would be an error by its tag
+  const published = gh("GET", `${DOCS}/releases?per_page=100`).find(
+    ({ tag_name }: { tag_name: string }) => tag_name === "next",
+  );
+  const manifest = published?.assets.find(
+    ({ name }: { name: string }) => name === "manifest.json",
+  );
   if (!manifest) return null;
   const path = `${DOCS}/releases/assets/${manifest.id}`;
   return gh("GET", path, undefined, "application/octet-stream").commit;

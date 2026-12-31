@@ -186,12 +186,16 @@ describe("the detection of a change on main", () => {
       ]),
     );
   const built = (commit: string) => ({
-    [`GET ${DOCS}/releases/tags/next`]: {
-      assets: [
-        { name: "bundle.tar.gz", id: 1 },
-        { name: "manifest.json", id: 2 },
-      ],
-    },
+    [`GET ${DOCS}/releases?per_page=100`]: [
+      { tag_name: "other", assets: [{ name: "manifest.json", id: 0 }] },
+      {
+        tag_name: "next",
+        assets: [
+          { name: "bundle.tar.gz", id: 1 },
+          { name: "manifest.json", id: 2 },
+        ],
+      },
+    ],
     [`GET ${DOCS}/releases/assets/2`]: { commit },
     [`GET ${PRODUCT}/commits/main`]: { sha: MAIN },
   });
@@ -227,15 +231,27 @@ describe("the detection of a change on main", () => {
     });
   }
 
-  it("has it built where no bundle says what it was built with", () => {
-    const answers = {
-      ...built(BUILT),
-      [`GET ${DOCS}/releases/tags/next`]: { assets: [] },
-      ...started("bundles.yml"),
-    };
+  for (const [what, releases] of [
+    ["no bundle was ever published", []],
+    ["the published bundle has no manifest", [{ tag_name: "next", assets: [] }]],
+  ] as const) {
+    it(`has it built where ${what}`, () => {
+      const answers = {
+        ...built(BUILT),
+        [`GET ${DOCS}/releases?per_page=100`]: releases,
+        ...started("bundles.yml"),
+      };
+      const { status, stderr, writes } = detect("next", answers);
+      assert.equal(status, 0, stderr);
+      assert.deepEqual(writes, [dispatch("bundles.yml", { deploy: "true" })]);
+    });
+  }
+
+  it("fails where GitHub does not say what is published", () => {
+    const { [`GET ${DOCS}/releases?per_page=100`]: _, ...answers } = built(BUILT);
     const { status, writes } = detect("next", answers);
-    assert.equal(status, 0);
-    assert.deepEqual(writes, [dispatch("bundles.yml", { deploy: "true" })]);
+    assert.equal(status, 1);
+    assert.deepEqual(writes, []);
   });
 
   it("fails with the run it started", () => {
@@ -278,6 +294,20 @@ describe("the detection of a change on main", () => {
     ]);
     assert.deepEqual(paths.filter(isInput), paths);
     assert.ok(!isInput("src/lib.rs"));
+  });
+
+  it("leaves out the help texts, which do not stand in for a docs/cli.json that is listed", async () => {
+    const repo = repository([
+      {
+        "README.md": "# QuantForge\n",
+        "tests/snapshots/root.txt": "Usage: quantforge [OPTIONS]\n",
+        "docs/nav.toml": nav("docs/cli.json"),
+      },
+    ]);
+    await assert.rejects(buildBundle(repo, "main"), {
+      message: "docs/nav.toml: names docs/cli.json, which is not there",
+    });
+    assert.ok(!isInput("tests/snapshots/root.txt"));
   });
 });
 
