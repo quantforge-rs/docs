@@ -6,11 +6,11 @@
  * where the token can write. So it imports nothing that has to be installed. GitHub makes
  * the commit, and signs it.
  */
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { type Changes, comparePages, previousVersion } from "./compare.ts";
+import { gh } from "./github.ts";
 import { readFiles } from "./read.ts";
 
 const { GITHUB_REPOSITORY: repository = "", GITHUB_SHA: main = "" } = process.env;
@@ -150,15 +150,4 @@ function blobSha(bytes: Buffer): string {
 
 function github(method: string, path: string, body?: object) {
   return gh(method, `repos/${repository}/${path}`, body);
-}
-
-function gh(method: string, path: string, body?: object) {
-  const input = body && ["--input", "-"];
-  const answer = execFileSync("gh", ["api", "--method", method, path, ...(input ?? [])], {
-    input: body && JSON.stringify(body),
-    encoding: "utf8",
-    maxBuffer: 1 << 28,
-    stdio: ["pipe", "pipe", "inherit"],
-  });
-  return JSON.parse(answer);
 }

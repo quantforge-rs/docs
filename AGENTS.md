@@ -107,7 +107,15 @@ builds a preview of every pull request.
 - A checkout sets `persist-credentials: false`, unless its job pushes.
 - No workflow uses `pull_request_target` or `workflow_run`.
 - `bundles` exports every release and `main` of `quantforge` on each pull
-  request, and publishes the bundle of `main` from here on each push to `main`.
+  request, and publishes the bundle of `main` from here on each push to `main` and
+  when `detect` starts it.
+- `detect` looks twice an hour for a new release, for which it starts `snapshot`, and
+  for changed documentation on `quantforge`'s `main`, for which it starts `bundles`.
+  That calls the deploy hook, the secret `DEPLOY_HOOK`, before it replaces the
+  bundle, whose commit is how `detect` knows the last build
+  ([ADR 0006](docs/adr/0006-detection.md)). A failure opens an issue.
+- What the exporter reads of `quantforge` is listed in `exporter/inputs.ts` too, or
+  `detect` does not see it change.
 - `snapshot` takes a release's tag by a dispatch, and opens the pull request that
   adds or replaces its version, or brings the open one up to date
   ([ADR 0003](docs/adr/0003-snapshot-pull-request.md)). Its checks wait until the

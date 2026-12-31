@@ -1,0 +1,68 @@
+name: detect
+
+# Looks for a release of quantforge that is no version here, and for documentation on its
+# `main` that the site was not built with (docs/adr/0006). It starts `snapshot` for the one
+# and `bundles` for the other, and fails where the run it started does. Run from another
+# branch than `main`, it opens no pull request, builds nothing and reports to no issue.
+on:
+  schedule:
+    # twice an hour, so that a release has its pull request within one: GitHub starts a
+    # scheduled run late when it is busy, and leaves some out
+    - cron: "13,43 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  detect:
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [release, next]
+    name: ${{ matrix.what }}
+    runs-on: ubuntu-latest
+    # longer than the jobs of a run it waits for may take
+    timeout-minutes: 30
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+      - name: Compare with quantforge, and start what is missing
+        # named, so that a failure to the left of a pipe fails the step
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/detect.ts ${{ matrix.what }} | tee -a "$GITHUB_STEP_SUMMARY"
+
+  report:
+    # after a job that ran out of time too, whose result is not `failure`
+    if: always() && github.ref == 'refs/heads/main'
+    needs: detect
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+      - name: Open the issue of a failure, or close it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.detect.result }}
+        run: node scripts/detect.ts report
