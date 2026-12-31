@@ -11,6 +11,10 @@ export const layout: BaseLayoutProps = {
       </>
     ),
   },
-  links: [{ text: "quantforge.rs", url: "https://quantforge.rs", external: true }],
+  links: [
+    { text: "quantforge.rs", url: "https://quantforge.rs", external: true },
+    // it says what this site collects too
+    { text: "Privacy", url: "https://quantforge.rs/privacy", external: true },
+  ],
   githubUrl: "https://github.com/quantforge-rs/quantforge",
 };

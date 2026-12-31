@@ -10,6 +10,11 @@ export function latestRelease(versions: string[]): string {
   return latest;
 }
 
+/** The version that the page at a path is of, where the path names one. */
+export function versionOf(path: string): string | undefined {
+  return /^\/(next|v\d+\.\d+)(?=\/|$)/.exec(path)?.[1];
+}
+
 function age(version: string): number {
   if (version === "next") return Number.NEGATIVE_INFINITY;
   const [, major, minor] = /^v(\d+)\.(\d+)$/.exec(version) ?? [];

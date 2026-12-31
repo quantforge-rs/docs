@@ -136,7 +136,9 @@ exported from `fixtures/quantforge`: change the files there, run `pnpm fixture`,
 commit both.
 
 `pnpm gate` is what CI runs, and a pull request has to pass it.
-Vercel builds a preview of each one, and production from `main`.
+Vercel builds a preview of each one, and production from `main`. Production alone counts
+visits, without cookies and without anything that a reader typed
+([ADR 0009](docs/adr/0009-analytics.md)).
 [AGENTS.md](AGENTS.md) has the rules for commits, workflows and decisions, for
 coding agents and people alike.
 

@@ -270,6 +270,18 @@ describe("the built site", () => {
     assert.equal((await fetch(`${address}/v0.2/blocks`)).status, 404);
   });
 
+  it("leads for good from an address with a slash at its end to the one without", async () => {
+    for (const [from, to] of [
+      ["/v0.2/", "/v0.2"],
+      ["/next/cli/?from=a-link", "/next/cli?from=a-link"],
+      ["/api/mcp/", "/api/mcp"],
+    ]) {
+      const response = await fetch(address + from, { redirect: "manual" });
+      assert.equal(response.status, 308, from);
+      assert.equal(response.headers.get("location"), to);
+    }
+  });
+
   it("answers 404 to a page or a version that no bundle has", async () => {
     for (const route of ["/next/no-such-page", "/v0.2/cli", "/v9.9", "/no/such/page"]) {
       assert.equal((await fetch(address + route)).status, 404, route);
@@ -335,6 +347,22 @@ describe("the built site", () => {
       const blocks = [...page.matchAll(/<pre.*?<\/pre>/gs)].map(([pre]) => text(pre));
       assert.deepEqual(blocks, [String(help).trimEnd()]);
     }
+  });
+});
+
+describe("what the site counts", () => {
+  // read from the build, and not asked, since an answer would come from PostHog
+  it("goes to PostHog in the EU, by an address that is led nowhere else", () => {
+    const { redirects, rewrites } = JSON.parse(
+      readFileSync(join(root, ".next/routes-manifest.json"), "utf8"),
+    );
+    const elsewhere = Object.values<{ source: string; destination: string }[]>(rewrites)
+      .flat()
+      .filter(({ destination }) => destination.startsWith("http"))
+      .map(({ source, destination }) => [source, destination]);
+    assert.deepEqual(elsewhere, [["/ingest/:path*", "https://eu.i.posthog.com/:path*"]]);
+    for (const { regex, source } of redirects)
+      assert.doesNotMatch("/ingest/e/", new RegExp(regex), source);
   });
 });
 
