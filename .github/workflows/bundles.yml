@@ -2,13 +2,19 @@ name: bundles
 
 # Exports every release of quantforge and its `main` with the exporter as it is
 # here. A pull request shows in its run whether they still export, and a push to
-# `main` publishes the bundle of quantforge's `main` too (docs/adr/0002).
+# `main` publishes the bundle of quantforge's `main` too (docs/adr/0002). `detect` starts
+# it when the documentation there changed, and has it build the site again (docs/adr/0006).
 on:
   pull_request:
     branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: Build the site again too
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -69,6 +75,15 @@ jobs:
         with:
           name: bundles
           path: exported
+      # before the bundle is replaced, whose manifest tells `detect` what the site was built
+      # with: where this fails, the next run of `detect` finds the same change again
+      - name: Have Vercel build the site again
+        if: inputs.deploy
+        env:
+          DEPLOY_HOOK: ${{ secrets.DEPLOY_HOOK }}
+        run: |
+          curl --fail --silent --show-error --retry 3 --request POST \
+            "${DEPLOY_HOOK:?the repository has no secret of this name}"
       - name: Put the bundle of main in place of the one before
         env:
           GH_TOKEN: ${{ github.token }}

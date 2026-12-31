@@ -26,11 +26,16 @@ pnpm snapshot --ref v0.2.0 --out /tmp/v0.2
 
 The bundle of each release is in `bundles/`, one for a minor version. The workflow
 `snapshot` opens the pull request that adds or replaces one, from the release's
-tag:
+tag. The workflow `detect` looks for a new release twice an hour and starts it, so
+**a release has its pull request at most one hour later**, unless GitHub holds up
+its schedule. Drafts and pre-releases are passed over. The faster path, for any
+release, is to start `snapshot` by hand:
 
 ```bash
 gh workflow run snapshot.yml --repo quantforge-rs/docs --field tag=v0.2.0
 ```
+
+Where `detect` or what it started fails, an issue in this repository says so.
 
 [docs/adr/](docs/adr/) records the decisions behind this.
 
@@ -51,7 +56,9 @@ and `pnpm build` run first. It has a folder for each version:
 
 - **The releases** are the bundles in `bundles/`, as the exporter wrote them.
 - **`next`** is exported from `quantforge`'s `main` each time, so this step needs
-  the network. [ADR 0004](docs/adr/0004-site-content.md) has the reasons.
+  the network. [ADR 0004](docs/adr/0004-site-content.md) has the reasons. `detect`
+  has the site built again when the documentation there changed
+  ([ADR 0006](docs/adr/0006-detection.md)).
 
 The gate adds a version `v0.0`, whose pages hold one of everything that a page can
 hold. `WITH_FIXTURE=1 pnpm dev` shows it. It is the bundle in `fixtures/bundle`,

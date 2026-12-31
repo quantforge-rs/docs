@@ -22,9 +22,9 @@ repository: `bundles/v0.2/` for `v0.2.0`. A patch release replaces the bundle of
 its minor version, and `ref` in the manifest names the exact tag.
 
 The workflow `snapshot` takes a release's tag and opens the pull request that
-adds or replaces its version. `--verify` compares a version with a new export of
-its tag. It writes nothing, names every file that differs, and exits with 1
-where one does:
+adds or replaces its version, and `detect` starts it for a new release.
+`--verify` compares a version with a new export of its tag. It writes nothing,
+names every file that differs, and exits with 1 where one does:
 
 ```bash
 pnpm snapshot --ref v0.2.0 --verify
@@ -47,8 +47,9 @@ The archive has the bundle at its top, with its `manifest.json`. The second file
 is a copy of that one, small enough to ask whether there is something new. The
 two are replaced one after the other, so take the manifest of the archive for
 what the archive holds. Its `commit` says how recent the bundle is: it is made
-on every push to `main` of this repository, and not on one to `quantforge`.
-[ADR 0002](docs/adr/0002-bundle-of-main.md) has the reasons.
+on every push to `main` of this repository, and within an hour of a change to the
+documentation on `quantforge`'s. [ADR 0002](docs/adr/0002-bundle-of-main.md) and
+[ADR 0006](docs/adr/0006-detection.md) have the reasons.
 
 ## Layout
 

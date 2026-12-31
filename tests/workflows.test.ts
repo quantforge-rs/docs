@@ -75,6 +75,16 @@ describe("workflows", () => {
     assert.equal(job.name ?? "gate", "gate");
     assert.ok(job.steps.some((step: { run?: string }) => step.run === "pnpm gate"));
   });
+
+  it("have the site built before they publish the commit it was built with", () => {
+    const bundles = workflows.find(({ name }) => name === "bundles.yml");
+    const steps: { if?: string; run?: string }[] = bundles?.content.jobs.publish.steps;
+    const hook = steps.findIndex(({ run }) => run?.includes("DEPLOY_HOOK"));
+    const upload = steps.findIndex(({ run }) => run?.includes("gh release upload"));
+    assert.ok(hook >= 0 && hook < upload);
+    assert.equal(steps[hook].if, "inputs.deploy");
+    assert.equal(bundles?.content.on.workflow_dispatch.inputs.deploy.default, false);
+  });
 });
 
 describe("the check of pinned actions", () => {
