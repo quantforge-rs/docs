@@ -222,7 +222,9 @@ describe("the pull request of a snapshot", () => {
       changed: ["/v0.2/b", "/v0.2/cli"],
       removed: ["/v0.1/old"],
     });
-    assert.match(body, /^- The check `gate` asks what became of `\/v0\.1\/old`\. /m);
+    assert.match(body, /^- The check `gate` asks what became of each page below\. /m);
+    // named as it was, and redirected from where it would be in the new version
+    assert.match(body, /^ {2}- `\/v0\.1\/old`, or in `redirects\.json` `\/v0\.2\/old`$/m);
   });
 
   it("replaces a version with a patch release, whose tag the manifest keeps", async () => {

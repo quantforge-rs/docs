@@ -63,7 +63,7 @@ export function bundleProblems(bundle: Files, pages = readPages(bundle)): string
       if (isExternal(url)) continue;
       const problem = (what: string) =>
         problems.push(`${place}: the link ${url} ${what}`);
-      const [path, anchor = ""] = url.split("#").map(decode);
+      const [, path, anchor] = (/^([^#]*)#?(.*)$/s.exec(url) ?? []).map(decode);
       if (path !== "" && !path.startsWith("/")) {
         problem("is relative, and a page's address is no directory");
         continue;
@@ -115,6 +115,8 @@ function navigationProblems(bundle: Files): string[] {
 /**
  * The redirects that would not lead a reader on: `routes` are those of the pages of each
  * version. Next.js reads a route in any case, so one in lower case is the only plain one.
+ * With an ending it would be a text for tools, such as a page's Markdown, which follows the
+ * page's own redirect.
  */
 export function redirectProblems(
   redirects: Record<string, unknown>,
@@ -124,8 +126,10 @@ export function redirectProblems(
     const problem = (what: string) => `redirects.json: ${from} ${what}`;
     const version = from.split("/")[1];
     const pages = routes.get(version);
-    if (!/^\/[^/]+(?:\/[\p{Ll}\p{Lo}\p{N}._-]+)+$/u.test(from))
-      return problem("is no route of a page: write it as /v0.2/a/page, in lower case");
+    if (!/^\/[^/]+(?:\/[\p{Ll}\p{Lo}\p{N}._-]+)+(?<!\.(?:md|txt))$/u.test(from))
+      return problem(
+        "is no route of a page: write it as /v0.2/a/page, in lower case and without an ending",
+      );
     if (!pages) return problem(`is in ${version}, which is no version here`);
     if (pages.has(from)) return problem("is a page, which the redirect would hide");
     if (typeof to !== "string" || !pages.has(to))
@@ -143,8 +147,8 @@ export function externalLinks(bundle: Files): Map<string, string[]> {
   const found = new Map<string, string[]>();
   for (const [route, page] of readPages(bundle)) {
     for (const { url, place } of links(route, page)) {
-      if (!/^https?:/i.test(url) || isPinned(url, commit)) continue;
-      const [address] = url.split("#");
+      const [address] = url.replace(/^\/\//, "https://").split("#");
+      if (!/^https?:/i.test(address) || isPinned(address, commit)) continue;
       found.set(address, [...(found.get(address) ?? []), place]);
     }
   }

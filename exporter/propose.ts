@@ -117,7 +117,11 @@ function describe(description: string): string {
     "- GitHub holds back the workflows of a pull request that a workflow opened, until somebody selects **Approve workflows to run**.",
     ...(gone.length > 0
       ? [
-          `- The check \`gate\` asks what became of ${gone.map((route) => `\`${route}\``).join(", ")}. One that has another name needs its old route and its new one in \`redirects.json\`, by a commit on this branch. One that is gone for good needs a line in this description that names it and says why, above this part or below it.`,
+          "- The check `gate` asks what became of each page below. One that has another name needs an entry in `redirects.json`, by a commit on this branch, from its address in this version to its new one. One that is gone for good needs a line in this description that names it as it was and says why, above this part or below it.",
+          ...gone.map(
+            (route) =>
+              `  - \`${route}\`, or in \`redirects.json\` \`${route.replace(`/${previous}/`, `/${version}/`)}\``,
+          ),
         ]
       : []),
     `- \`pnpm snapshot --ref ${ref} --verify\` compares these files with a new export of the tag.`,

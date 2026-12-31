@@ -130,6 +130,9 @@ describe("the check of the pages that a release would lose", () => {
     const written = `${FROM}\n${list}\n${TO}\n\n${rabbit}\n\n<!-- ${list} -->`;
     assert.equal(gone(check(two, patch, written).stderr).length, 2);
     assert.equal(check(two, patch, `${written}\n\n${list}`).status, 0);
+    // a comment that is never closed hides the rest, and one within a line is text
+    assert.equal(gone(check(two, patch, `${written}\n\n<!--\n${list}`).stderr).length, 2);
+    assert.equal(check(two, patch, `Gone <!-- so:\n\n${list}`).status, 0);
   });
 
   it("fails where an address that a redirect answered at has none any more", () => {

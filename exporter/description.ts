@@ -14,12 +14,16 @@ export function writtenByPeople(description: string): string {
     start < 0 || end < start
       ? description
       : description.slice(0, start) + description.slice(end + TO.length);
-  return others
-    .replaceAll(
-      /<!-- This is an auto-generated comment.*?<!-- end of auto-generated comment.*?-->/gs,
-      "",
-    )
-    .replaceAll(/<!--.*?-->/gs, "");
+  return (
+    others
+      .replaceAll(
+        /<!-- This is an auto-generated comment.*?<!-- end of auto-generated comment.*?-->/gs,
+        "",
+      )
+      .replaceAll(/<!--.*?-->/gs, "")
+      // one that starts a line and is never closed hides all that follows
+      .replace(/^ {0,3}<!--.*/ms, "")
+  );
 }
 
 /** Whether a text names a route, and not only a longer one that starts with it. */

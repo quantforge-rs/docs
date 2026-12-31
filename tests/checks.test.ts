@@ -70,6 +70,7 @@ describe("the checks of a bundle", () => {
 
   for (const [what, link, reason] of [
     ["an anchor of another page", "/v0.3/b#tow", "leads to #tow, which /v0.3/b does not"],
+    ["an anchor with a second #", "#part#x", "leads to #part#x, which /v0.3/a does not"],
     ["an anchor of its own page", "#tow", "leads to #tow, which /v0.3/a does not have"],
     ["an anchor of a command", "/v0.3/cli/data#x", "leads to #x, which /v0.3/cli/data"],
     ["a page", "/v0.3/c", "leads to /v0.3/c, which is no page of v0.3"],
@@ -119,6 +120,18 @@ describe("the checks of a bundle", () => {
     ]);
   });
 
+  it("find outside an address without a scheme, and a ref that only starts as the commit", () => {
+    const [pinned, other] = ["", "-typo"].map(
+      (ending) =>
+        `https://github.com/quantforge-rs/quantforge/blob/${commit}${ending}/README.md`,
+    );
+    const links = `[x](//example.com/x#y) [y](${pinned}) [z](${other})`;
+    const found = externalLinks(changed({ "pages/a.md": added(links) }));
+    assert.ok(found.has("https://example.com/x"));
+    assert.ok(found.has(other));
+    assert.ok(!found.has(pinned));
+  });
+
   it("find what lies outside, each address once, and not the code at the commit", () => {
     assert.ok(sound.get("pages/a.md")?.includes(`/blob/${commit}/src/lib.rs`));
     const found = [...externalLinks(sound)].map(([address, places]) => [
@@ -152,6 +165,9 @@ describe("the checks of the redirects", () => {
     ["over a page", "/v0.3/b", "/v0.3/a", "is a page, which the redirect would hide"],
     ["of no version here", "/v0.4/old", "/v0.4/a", "is in v0.4, which is no version"],
     ["of a version itself", "/v0.3", "/v0.3/a", "is no route of a page"],
+    // the Markdown of a page, and what lists the pages, are at such addresses
+    ["of the Markdown of a page", "/v0.3/a.md", "/v0.3/b", "is no route of a page"],
+    ["of a text for tools", "/v0.3/llms.txt", "/v0.3/b", "is no route of a page"],
     ["with a pattern", "/v0.3/:path*", "/v0.3/a", "is no route of a page"],
     // Next.js would match the page it leads to with it, and send a reader round in circles
     ["that differs in its case alone", "/v0.3/A", "/v0.3/a", "is no route of a page"],

@@ -16,7 +16,11 @@ export function isExternal(url: string): boolean {
 /** Whether an address is one of `quantforge` at a commit, as the export writes it. */
 export function isPinned(url: string, commit: string): boolean {
   const pinned = [`${REPOSITORY}/blob`, `${REPOSITORY}/tree`, RAW];
-  return pinned.some((start) => url.startsWith(`${start}/${commit}`));
+  return pinned
+    .map((start) => `${start}/${commit}`)
+    .some(
+      (start) => url.startsWith(start) && /^(?:[/?#]|$)/.test(url.slice(start.length)),
+    );
 }
 
 /** Where the pages of a bundle are, for the links that lead to them. */
