@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { type ChildProcess, spawn } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
+import { get } from "node:http";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { parse } from "yaml";
@@ -69,6 +70,15 @@ const pages = versions.flatMap((version) =>
 );
 const routes = pages.map(({ route }) => route);
 
+const [latest] = versions
+  .map(({ name }) => /^v(\d+)\.(\d+)$/.exec(name))
+  .filter((release) => release !== null)
+  .sort(([, a, b], [, c, d]) => Number(c) - Number(a) || Number(d) - Number(b))
+  .map(([name]) => name);
+
+/** Where production is, whatever address a build is read at. */
+const site = "https://docs.quantforge.rs";
+
 /** The text of a piece of HTML. */
 function text(html: string): string {
   const entities: Record<string, string> = { lt: "<", gt: ">", quot: '"', amp: "&" };
@@ -133,13 +143,12 @@ describe("the built site", () => {
     });
   }
 
-  it("has every page of every bundle, with its one title and kept from search engines", async () => {
+  it("has every page of every bundle, with its one title", async () => {
     assert.equal(new Set(versions.map(({ cli }) => cli.kind)).size, 3);
     for (const { route, title } of pages) {
       const page = await html(route);
       const titles = [...page.matchAll(/<h1[ >].*?<\/h1>/gs)].map(([h1]) => text(h1));
       assert.deepEqual(titles, [`${title}Copy Anchor Link`], route);
-      assert.match(page, /<meta name="robots" content="noindex"/);
     }
   });
 
@@ -164,11 +173,7 @@ describe("the built site", () => {
   });
 
   it("opens the latest release at /, and a version without a page there at its first", async () => {
-    const releases = versions
-      .map(({ name }) => /^v(\d+)\.(\d+)$/.exec(name))
-      .filter((release) => release !== null)
-      .sort(([, a, b], [, c, d]) => Number(c) - Number(a) || Number(d) - Number(b));
-    assert.equal(await redirect("/"), `/${releases[0][0]}`);
+    assert.equal(await redirect("/"), `/${latest}`);
     for (const { name, first } of versions) {
       if (routes.includes(`/${name}`)) await html(`/${name}`);
       else assert.equal(await redirect(`/${name}`), first);
@@ -270,6 +275,145 @@ describe("the built site", () => {
       assert.deepEqual(blocks, [String(help).trimEnd()]);
     }
   });
+});
+
+/** What the head of a page says under a name, where it says it once. */
+function said(page: string, name: string): string | undefined {
+  const tags = [...page.matchAll(/<(?:meta|link) [^>]*>/g)]
+    .map(([tag]) => tag)
+    .filter((tag) => new RegExp(` (?:name|property|rel)="${name}"`).test(tag));
+  assert.ok(tags.length < 2, `${name}: ${tags.join(" ")}`);
+  const [, value] = / (?:content|href)="([^"]*)"/.exec(tags[0] ?? "") ?? [];
+  return value === undefined ? undefined : text(value);
+}
+
+describe("what a search engine and a social network are told", () => {
+  it("lets the pages of the latest release be indexed, each at its own address, and no other", async () => {
+    for (const { route, version } of pages) {
+      const page = await html(route);
+      const indexed = version === latest;
+      assert.equal(said(page, "robots"), indexed ? undefined : "noindex", route);
+      assert.equal(said(page, "canonical"), indexed ? site + route : undefined, route);
+    }
+  });
+
+  it("names in robots.txt a sitemap with those pages alone, and closes nothing", async () => {
+    const robots = await html("/robots.txt");
+    assert.match(robots, /^User-Agent: \*\nAllow: \/\n/);
+    assert.doesNotMatch(robots, /Disallow/);
+    assert.ok(robots.includes(`Sitemap: ${site}/sitemap.xml`));
+
+    const listed = [
+      ...(await html("/sitemap.xml")).matchAll(
+        /<loc>(.*?)<\/loc>\s*<lastmod>(.*?)<\/lastmod>/g,
+      ),
+    ].map(([, address, changed]) => `${address} ${changed}`);
+    const expected = pages
+      .filter(({ version }) => version === latest)
+      .map(({ route, updated }) => `${site}${route} ${updated}`);
+    assert.deepEqual(listed.sort(), expected.sort());
+  });
+
+  it("asks for no index at any host but its own", async () => {
+    const asked = (host: string) =>
+      new Promise((resolve, reject) => {
+        get(`${address}/${latest}`, { headers: { host } }, (response) => {
+          response.resume();
+          resolve(response.headers["x-robots-tag"]);
+        }).on("error", reject);
+      });
+    assert.equal(await asked("docs.quantforge.rs"), undefined);
+    for (const host of [
+      "docs-git-a-branch.vercel.app",
+      "docs-quantforge.rs",
+      "localhost",
+    ])
+      assert.equal(await asked(host), "noindex", host);
+  });
+
+  it("gives every page a title, a description and a card of its own", async () => {
+    for (const { route, title } of pages) {
+      const page = await html(route);
+      const [, name = ""] = /<title>(.*?)<\/title>/.exec(page) ?? [];
+      assert.equal(text(name), `${title} — QuantForge docs`);
+      assert.equal(said(page, "og:title"), title);
+      const description = said(page, "description");
+      assert.ok(description, `${route} has no description`);
+      assert.equal(said(page, "og:description"), description);
+      assert.equal(said(page, "og:url"), site + route);
+      assert.equal(said(page, "twitter:card"), "summary_large_image");
+
+      const card = said(page, "og:image");
+      assert.equal(card, `${site}/og${route}.png`);
+      const response = await fetch(card.replace(site, address));
+      assert.equal(response.status, 200, card);
+      assert.equal(response.headers.get("content-type"), "image/png");
+      const image = Buffer.from(await response.arrayBuffer());
+      // the width and the height, where a PNG begins
+      assert.deepEqual([image.readUInt32BE(16), image.readUInt32BE(20)], [1200, 630]);
+    }
+  });
+});
+
+describe("the search", () => {
+  interface Result {
+    type: string;
+    url: string;
+  }
+
+  async function search(query: string, version: string): Promise<Result[]> {
+    const asked = new URLSearchParams({ query, tag: version });
+    const response = await fetch(`${address}/api/search?${asked}`);
+    assert.equal(response.status, 200);
+    return response.json();
+  }
+
+  it("finds every page by its title, in its version and in no other", async () => {
+    for (const { route, title, version } of pages) {
+      const results = await search(title, version);
+      assert.ok(
+        results.some(({ type, url }) => type === "page" && url === route),
+        `${route} is not found by "${title}"`,
+      );
+      for (const { url } of results) assert.equal(url.split(/[/#]/)[1], version, title);
+    }
+  });
+
+  it("finds a flag in the version that has it, and nothing where no page does", async () => {
+    const found = await search("--postgres-url", "next");
+    assert.ok(found.some(({ url }) => url === "/next/configuration"));
+    assert.deepEqual(await search("--postgres-url", "v0.2"), []);
+  });
+
+  it("leads to headings that are there", async () => {
+    for (const { name } of versions) {
+      const results = await search("quantforge", name);
+      assert.ok(results.length > 0, name);
+      for (const { url } of results) {
+        const [path, anchor] = url.split("#");
+        const page = await html(path);
+        assert.ok(!anchor || page.includes(` id="${anchor}"`), url);
+      }
+    }
+  });
+});
+
+describe("the page of an address that has none", () => {
+  for (const route of ["/no/such/page", "/next/no-such-page"]) {
+    it(`offers the search and every version at ${route}`, async () => {
+      const response = await fetch(address + route);
+      assert.equal(response.status, 404);
+      const page = await response.text();
+      assert.equal(said(page, "robots"), "noindex");
+      const [content = ""] = /<h1.*<\/main>/s.exec(page) ?? [];
+      assert.match(content, /<button[^>]* data-search-full=""/);
+      const [list = ""] = /<nav aria-label="Versions">.*?<\/nav>/s.exec(content) ?? [];
+      const links = [...list.matchAll(/<a [^>]*?href="([^"]*)"/g)].map(
+        ([, href]) => href,
+      );
+      assert.deepEqual(links.sort(), versions.map(({ first }) => first).sort());
+    });
+  }
 });
 
 describe("a page of the fixture", () => {

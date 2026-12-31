@@ -69,7 +69,8 @@ builds a preview of every pull request.
 - **The brand is a copy.** `app/brand.css` holds the tokens of `quantforge.rs`
   and `source.config.ts` its code theme, each with the commit of the private
   repository `website` it was copied from. A value changes there first. What
-  only this site needs is in `app/global.css`.
+  only this site needs is in `app/global.css`. `lib/card.tsx`, which draws the
+  social card of a page, is a copy too, with its logo and fonts in `brand/`.
 - **`content/` is what the site is built from**, and `pnpm content` writes it: a
   root folder for each version, with its navigation from the bundle's `nav.json`
   (`lib/content.ts`) and the CLI reference as Markdown pages from `cli.json`
@@ -84,7 +85,12 @@ builds a preview of every pull request.
   `fixtures/quantforge`, and a test compares the two. A change to the exporter's
   bytes needs a new one. The gate builds it in as the version `v0.0`, which a
   deployment does not have.
-- The headers in `next.config.ts` are those of `website`.
+- **A search engine indexes the latest release alone**, at the host of
+  `lib/site.ts`. Every other version is `noindex`
+  ([ADR 0005](docs/adr/0005-search.md)).
+- **The site's search stays within one version**, the one being read unless the
+  reader chooses another. It is a route of this site and uses no other service.
+- The security headers in `next.config.ts` are those of `website`.
 
 ## Workflows
 

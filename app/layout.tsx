@@ -2,15 +2,17 @@ import { RootProvider } from "fumadocs-ui/provider/next";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import type { ReactNode } from "react";
+import { Search } from "@/components/search";
+import { siteUrl } from "@/lib/site";
+import { latest, versions } from "@/lib/source";
 import "./global.css";
 
 const sans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 
 export const metadata: Metadata = {
+  metadataBase: siteUrl,
   title: { default: "QuantForge documentation", template: "%s — QuantForge docs" },
-  // nothing here is for a search engine until the documentation itself is served
-  robots: { index: false },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -23,8 +25,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="flex min-h-screen flex-col">
         <RootProvider
           theme={{ defaultTheme: "dark", hotKey: false }}
-          // there is no index to search yet
-          search={{ enabled: false }}
+          search={{
+            SearchDialog: Search,
+            options: {
+              tags: versions.map(({ name }) => ({ name, value: name })),
+              defaultTag: latest.name,
+            },
+          }}
         >
           {children}
         </RootProvider>

@@ -65,4 +65,5 @@ coding agents and people alike.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The fonts in `brand/` are under the
+[SIL Open Font License](brand/OFL.txt).
