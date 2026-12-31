@@ -21,25 +21,26 @@ export function capture(
   if (posthog.__loaded) posthog.capture(event, properties);
 }
 
-/** A path or an address without its query and fragment, and without an email address in it. */
-function bare(address: string): string {
-  return address
-    .split(/[?#]/)[0]
-    .split("/")
+/** A text without the email addresses in it, also where they are written for an address. */
+function masked(text: string): string {
+  return text
+    .split(/([\s/]+)/)
     .map((part) => (/@|%(25)*40/.test(part) ? "<masked>" : part))
-    .join("/");
+    .join("");
 }
 
 /**
- * Takes out of an event what somebody typed: what follows the path of every address, and
- * the words that led here from a search engine, which PostHog reads from the referrer.
+ * Takes out of an event what somebody typed: what follows the path of every address, every
+ * email address, and the words of a search engine, which PostHog reads from the page before
+ * and from the tag that an advertisement has for them.
  */
 export const withoutTypedText: BeforeSendFn = (event) => {
   const properties = Object.entries(event.properties)
-    .filter(([name]) => !name.endsWith("ph_keyword"))
+    .filter(([name]) => !/(ph_keyword|utm_term)$/.test(name))
     .map(([name, value]) => {
-      const isAddress = typeof value === "string" && /^(https?:\/)?\//.test(value);
-      return [name, isAddress ? bare(value) : value];
+      if (typeof value !== "string") return [name, value];
+      const isAddress = /^(https?:\/)?\//.test(value);
+      return [name, masked(isAddress ? value.split(/[?#]/)[0] : value)];
     });
   return { ...event, properties: Object.fromEntries(properties) };
 };

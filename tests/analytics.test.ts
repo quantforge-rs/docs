@@ -47,11 +47,27 @@ describe("an event", () => {
     }
   });
 
-  it("carries no words of a search engine", () => {
-    const words = { ph_keyword: "my words", $session_entry_ph_keyword: "my words" };
-    assert.deepEqual(sent({ ...words, $search_engine: "bing" }), {
+  it("carries no words of a search engine, and keeps where the reader came from", () => {
+    const words = {
+      ph_keyword: "my words",
+      $session_entry_ph_keyword: "my words",
+      utm_term: "my words",
+      $session_entry_utm_term: "my words",
+    };
+    const rest = {
       $search_engine: "bing",
-    });
+      utm_source: "newsletter",
+      $session_entry_utm_campaign: "week 1",
+    };
+    assert.deepEqual(sent({ ...words, ...rest }), rest);
+  });
+
+  it("carries no email address of a campaign's tag", () => {
+    for (const written of ["me@example.com", "me%40example.com", "me%2540example.com"])
+      assert.deepEqual(
+        sent({ utm_content: written, $session_entry_utm_source: `to ${written} again` }),
+        { utm_content: "<masked>", $session_entry_utm_source: "to <masked> again" },
+      );
   });
 
   it("keeps everything else as it is", () => {

@@ -30,9 +30,10 @@ types, and people paste keys and addresses into a search.
    was scrolled.
 
 3. **No event carries what a reader typed.** The words of a search are never handed to
-   PostHog. Every address is cut to its path, that of the page before included, and a part
-   of a path that holds an email address is masked. The words that led here from a search
-   engine are left out.
+   PostHog. Every address is cut to its path, that of the page before included, and an email
+   address is masked wherever it is. The words that led here from a search engine are left
+   out, and so is the tag `utm_term`, in which an advertisement can have them. The other
+   `utm_` tags of a link stay.
 4. **PostHog's project settings switch nothing on here.** The site reads none of them and
    loads no script of PostHog's, so what is in `instrumentation-client.ts` is all there is.
 5. **In production alone.** It needs `NEXT_PUBLIC_POSTHOG_KEY`, which the Vercel project
