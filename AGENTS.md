@@ -65,7 +65,8 @@ A change that raises `EXPORTER` makes `verify` fail for every version, until
 ## The site
 
 Fumadocs on Next.js. **A merge to `main` deploys to production**, and Vercel
-builds a preview of every pull request.
+builds a preview of every pull request. After a rollback no merge goes live until
+a deployment is promoted ([README](README.md#rolling-back)).
 
 - **The brand is a copy.** `app/brand.css` holds the tokens of `quantforge.rs`
   and `source.config.ts` its code theme, each with the commit of the private
@@ -78,6 +79,9 @@ builds a preview of every pull request.
   (`lib/cli-pages.ts`). Git ignores it, and `bundles/next`, which the same step
   exports from `main`. The build refuses a bundle whose files are not those of its
   manifest, so none is edited by hand.
+- **`/latest/<page>` is that page in the latest release**, by a redirect in
+  `next.config.ts`, for a link that names no version. It is temporary (307), since the
+  next release moves it. The site orders its versions in `lib/versions.ts` alone.
 - **A page is plain Markdown** and looks as it does on GitHub. What Fumadocs
   reads into Markdown beyond that is switched off in `source.config.ts`.
 - **A wide table or a long line scrolls inside its frame**, never the page. Look

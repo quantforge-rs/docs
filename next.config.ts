@@ -1,16 +1,25 @@
+import { readdirSync } from "node:fs";
 import { createMDX } from "fumadocs-mdx/next";
 import type { NextConfig } from "next";
 import { redirectRules } from "./lib/redirects.ts";
 import { siteUrl } from "./lib/site.ts";
+import { latestRelease } from "./lib/versions.ts";
 
 const config: NextConfig = {
   // a page's address with `.md` is its Markdown (app/md)
   async rewrites() {
     return [{ source: "/:path*.md", destination: "/md/:path*" }];
   },
-  // the old address of a page that was renamed within its version (docs/adr/0008)
   async redirects() {
-    return redirectRules();
+    // from bundles/, since the types are made before there is a content/
+    const latest = latestRelease(readdirSync("bundles"));
+    return [
+      // a link that names no version: to the same address in the latest release, for now
+      // and not for good
+      { source: "/latest/:path*", destination: `/${latest}/:path*`, permanent: false },
+      // the old address of a page that was renamed within its version (docs/adr/0008)
+      ...redirectRules(),
+    ];
   },
   async headers() {
     return [

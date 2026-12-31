@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { FORMAT, sha256 } from "../exporter/bundle.ts";
 import type { CliReference } from "../exporter/cli-reference.ts";
 import { cliPages } from "./cli-pages.ts";
+import { newestFirst } from "./versions.ts";
 
 /** The text of each file of a directory, by its path in it. */
 export type Files = Map<string, string>;
@@ -34,7 +35,9 @@ export function siteContent(bundles: Files[]): Files {
     content.set(path, text);
   };
 
-  const versions = bundles.map(readBundle).sort((a, b) => age(a) - age(b));
+  const versions = bundles
+    .map(readBundle)
+    .sort((a, b) => newestFirst(a.version, b.version));
   add("meta.json", json({ pages: versions.map(({ version }) => version) }));
   const latest = versions.find(({ version }) => version !== "next");
   for (const bundle of versions) {
@@ -90,14 +93,6 @@ function readBundle(files: Files): Bundle {
     );
   }
   return { version, sections: read("nav.json").sections, cli: read("cli.json"), files };
-}
-
-/** Orders the versions as the switcher lists them: `next`, then the releases, newest first. */
-function age({ version }: Bundle): number {
-  if (version === "next") return Number.NEGATIVE_INFINITY;
-  const [, major, minor] = /^v(\d+)\.(\d+)$/.exec(version) ?? [];
-  if (!minor) throw new Error(`a bundle is of the version ${version}, which is none`);
-  return -(Number(major) * 1e6 + Number(minor));
 }
 
 const inFolder = (file: string) => file.replace(/^pages\//, "");

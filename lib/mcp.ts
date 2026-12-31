@@ -93,6 +93,8 @@ export function createServer(): McpServer {
         .replace(/^https?:\/\/[^/]*|(\.md)?(\?.*)?$/g, "")
         .split("/")
         .filter((slug) => slug !== "");
+      // `/latest/changelog` is an address of the site too (next.config.ts)
+      if (slugs[0] === "latest") slugs[0] = latest.name;
       const named = names.includes(slugs[0]) ? slugs.shift() : undefined;
       const version = asked ?? named ?? latest.name;
       const route = `/${[version, ...slugs].join("/")}`;

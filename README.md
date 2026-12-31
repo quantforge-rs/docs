@@ -1,13 +1,20 @@
 # QuantForge docs
 
-The source of `docs.quantforge.rs`, the versioned documentation site of
-[QuantForge](https://github.com/quantforge-rs/quantforge), a deterministic,
-CLI-first trading systems framework in Rust.
+The source of [docs.quantforge.rs](https://docs.quantforge.rs), the versioned
+documentation site of [QuantForge](https://github.com/quantforge-rs/quantforge), a
+deterministic, CLI-first trading systems framework in Rust.
 
-**The site isn't open yet.** Until it is, read the documentation in the
-[`quantforge` repository](https://github.com/quantforge-rs/quantforge#readme).
+| Address                                                            | Opens                                                         |
+| ------------------------------------------------------------------ | ------------------------------------------------------------- |
+| [`/`](https://docs.quantforge.rs/)                                 | the latest release, with what each version is                 |
+| [`/v0.2`](https://docs.quantforge.rs/v0.2)                         | one release, by its minor version                             |
+| [`/next`](https://docs.quantforge.rs/next)                         | what is on `main` and not released                            |
+| [`/latest/changelog`](https://docs.quantforge.rs/latest/changelog) | that page in the latest release, for a link without a version |
 
-## How it will work
+`/latest` is a redirect to the release's own address, and moves to a new release with
+the site. It leads to a 404 page where the latest release does not have the page.
+
+## How it works
 
 The documentation is written in `quantforge`, beside the code it describes. This
 repository turns it into a site with one version per minor release, and `/next`
@@ -58,8 +65,7 @@ those that are dead. [ADR 0008](docs/adr/0008-checks.md) has the reasons.
 ## With a coding agent
 
 The site answers tools as well as readers. An agent gets the documentation of the
-latest release, unless it asks for another version. These addresses work once the
-site is open.
+latest release, unless it asks for another version.
 
 **The MCP server** at `https://docs.quantforge.rs/api/mcp` searches the pages and
 reads them. It needs no key and changes nothing. One IP address can send at least 120
@@ -133,6 +139,38 @@ commit both.
 Vercel builds a preview of each one, and production from `main`.
 [AGENTS.md](AGENTS.md) has the rules for commits, workflows and decisions, for
 coding agents and people alike.
+
+## Rolling back
+
+A merge to `main` is in production a few minutes later. Where it broke the site, put the
+deployment before it back first, and look for the reason after. It takes seconds, since
+nothing is built. It needs access to the project `docs` of the Vercel team
+`quantforge-rs`.
+
+1. On the project's overview, select **Instant Rollback** on the tile of the production
+   deployment, then the deployment to go back to, and **Confirm Rollback**. Or in a
+   terminal:
+
+   ```bash
+   vercel ls docs --environment production --scope quantforge-rs
+   vercel rollback https://docs-<id>-quantforge-rs.vercel.app --scope quantforge-rs
+   ```
+
+2. Check it: `curl -sI https://docs.quantforge.rs/` answers `307` with the latest
+   release as its `location`.
+3. Revert the change on `main` by a pull request.
+4. **Take the rollback back.** Until then Vercel gives the domain to no new deployment,
+   so no merge goes live, and `/next` stays as old as the deployment that was put back.
+   Once the build of the revert is ready, promote it, with **Manage** on the same tile
+   or in a terminal:
+
+   ```bash
+   vercel promote https://docs-<id>-quantforge-rs.vercel.app --scope quantforge-rs
+   ```
+
+A rollback changes what is served and nothing else: `main`, `bundles/` and the
+published bundle of `main` stay as they are, and so do the project's environment
+variables. [Vercel's page](https://vercel.com/docs/instant-rollback) has the rest.
 
 ## License
 

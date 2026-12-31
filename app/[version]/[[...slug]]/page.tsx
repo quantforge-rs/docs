@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { components } from "@/components/markdown";
 import { Provenance } from "@/components/provenance";
+import { Versions } from "@/components/versions";
 import { cardSize } from "@/lib/site";
 import { latest, source, versions } from "@/lib/source";
 
@@ -55,12 +56,18 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function Page(props: Props) {
-  const { slugs, data } = await find(props);
+  const { slugs, url, data } = await find(props);
   const { body: Body, toc } = await data.load();
   return (
     // the page's title is the first heading of its body, and no entry of its contents
     <DocsPage toc={toc.filter(({ depth }) => depth > 1)}>
       <Provenance version={slugs[0]} {...data} />
+      {/* where the address of the site leads */}
+      {url === latest.url && (
+        <div className="mb-4">
+          <Versions />
+        </div>
+      )}
       <DocsBody>
         <Body components={components} />
       </DocsBody>
