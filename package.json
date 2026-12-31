@@ -15,12 +15,14 @@
     "start": "next start",
     "check": "biome check --error-on-warnings .",
     "check:fix": "biome check --write .",
+    "check:bundles": "node scripts/check-bundles.ts",
+    "check:links": "node scripts/check-links.ts",
     "typecheck": "next typegen && tsc --noEmit",
     "snapshot": "node exporter/snapshot.ts",
     "fixture": "WRITE_FIXTURE=1 node --test tests/fixture.test.ts",
     "test": "node --test \"tests/*.test.ts\"",
     "test:site": "node --test \"tests/site/*.test.ts\"",
-    "gate": "pnpm check && pnpm typecheck && pnpm test && WITH_FIXTURE=1 pnpm build && pnpm test:site"
+    "gate": "pnpm check && pnpm typecheck && pnpm test && WITH_FIXTURE=1 pnpm build && pnpm check:bundles && pnpm test:site"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.6.0",

@@ -37,6 +37,22 @@ gh workflow run snapshot.yml --repo quantforge-rs/docs --field tag=v0.2.0
 
 Where `detect` or what it started fails, an issue in this repository says so.
 
+**A published address keeps working.** Where a release has no page any more that its
+version had, or the version before a new one, the check `gate` fails until the pull
+request says what became of it:
+
+- **It has another name:** `redirects.json` gets its old route and its new one, both in
+  the version that the pull request adds or replaces, such as
+  `"/v0.3/guide/credentials": "/v0.3/credentials"`.
+- **It is gone for good:** a line of the pull request's description names it, as the
+  check writes it, and says why. Run the check again after that. The list that
+  `snapshot` writes there does not count.
+
+`pnpm check:bundles` looks at the versions themselves: every link within the site leads
+to a page and a heading of its version, and the navigation leads to every page. The
+workflow `links` asks the addresses outside the site each Monday, and opens an issue for
+those that are dead. [ADR 0008](docs/adr/0008-checks.md) has the reasons.
+
 [docs/adr/](docs/adr/) records the decisions behind this.
 
 ## With a coding agent
@@ -96,7 +112,7 @@ names.
 corepack enable
 pnpm install
 pnpm dev     # http://localhost:3000
-pnpm gate    # formatting, lint, types, tests, build, and tests of what was built
+pnpm gate    # formatting, lint, types, tests, build, bundles, and tests of what was built
 ```
 
 The site is built from `content/`, which `pnpm content` writes and both `pnpm dev`

@@ -1,11 +1,16 @@
 import { createMDX } from "fumadocs-mdx/next";
 import type { NextConfig } from "next";
+import { redirectRules } from "./lib/redirects.ts";
 import { siteUrl } from "./lib/site.ts";
 
 const config: NextConfig = {
   // a page's address with `.md` is its Markdown (app/md)
   async rewrites() {
     return [{ source: "/:path*.md", destination: "/md/:path*" }];
+  },
+  // the old address of a page that was renamed within its version (docs/adr/0008)
+  async redirects() {
+    return redirectRules();
   },
   async headers() {
     return [

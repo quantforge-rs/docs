@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { llmsIndex, provenance } from "@/lib/llms";
 import { part } from "@/lib/part";
+import { redirects } from "@/lib/redirects";
 import { search } from "@/lib/search";
 import { latest, source, versions } from "@/lib/source";
 
@@ -94,10 +95,11 @@ export function createServer(): McpServer {
         .filter((slug) => slug !== "");
       const named = names.includes(slugs[0]) ? slugs.shift() : undefined;
       const version = asked ?? named ?? latest.name;
-      const page = source.getPage([version, ...slugs]);
+      const route = `/${[version, ...slugs].join("/")}`;
+      const page = source.getPage((redirects[route] ?? route).slice(1).split("/"));
       if (!page) {
         return refusal(
-          `There is no page at "/${[version, ...slugs].join("/")}". list_pages has the paths of the pages of ${version}.`,
+          `There is no page at "${route}". list_pages has the paths of the pages of ${version}.`,
         );
       }
       const text = part(await page.data.getText("processed"), page.url, anchor);

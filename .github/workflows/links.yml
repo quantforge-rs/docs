@@ -1,0 +1,63 @@
+name: links
+
+# Asks every address outside the site that the pages of `next` and of the latest release lead
+# to, once a week and not on a pull request: another site that is down is no reason to hold
+# one up (docs/adr/0008). A dead one opens an issue, or brings the open one up to date. Run
+# from another branch than `main`, it reports to no issue.
+on:
+  schedule:
+    - cron: "43 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      dead: ${{ steps.ask.outputs.dead }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      # exports `next` from quantforge's `main`, beside the releases
+      - run: pnpm content
+      - name: Ask every address
+        id: ask
+        # named, so that a failure to the left of a pipe fails the step
+        shell: bash
+        run: pnpm --silent check:links | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # apart from the check, so that no package runs where the token can write
+  report:
+    # after a job that ran out of time too, whose result is not `failure`
+    if: always() && github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+      - name: Open the issue of a failure, or close it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.check.result }}
+          DEAD: ${{ needs.check.outputs.dead }}
+        run: node scripts/report-links.ts

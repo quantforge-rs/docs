@@ -76,6 +76,19 @@ describe("workflows", () => {
     assert.ok(job.steps.some((step: { run?: string }) => step.run === "pnpm gate"));
   });
 
+  it("ask in the gate what became of each page that a release would lose", () => {
+    const ci = workflows.find(({ name }) => name === "ci.yml");
+    const permissions = ci?.content.jobs.gate.permissions;
+    const steps: { run?: string; if?: string; with?: Record<string, unknown> }[] =
+      ci?.content.jobs.gate.steps;
+    const check = steps.find(({ run }) => run?.includes("removed-pages.ts"));
+    assert.equal(check?.run, "node scripts/removed-pages.ts HEAD^1");
+    assert.match(check?.if ?? "", /github\.event_name == 'pull_request'/);
+    // the commit before the merge has to be there, and the description readable
+    assert.equal(steps[0].with?.["fetch-depth"], 2);
+    assert.deepEqual(permissions, { contents: "read", "pull-requests": "read" });
+  });
+
   it("have the site built before they publish the commit it was built with", () => {
     const bundles = workflows.find(({ name }) => name === "bundles.yml");
     const steps: { if?: string; run?: string }[] = bundles?.content.jobs.publish.steps;

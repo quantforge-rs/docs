@@ -111,10 +111,15 @@ function releases(): string {
     {
       "docs/b.md": "# B\n\nMore.\n",
       "NEW.md": "# New\n",
-      "docs/cli.json": '{ "format": 1, "commands": [{ "path": "quantforge" }] }\n',
+      "docs/cli.json":
+        '{ "format": 1, "commands": [{ "path": "quantforge" }, { "path": "quantforge run" }] }\n',
       "docs/nav.toml": nav("docs/a.md", "docs/b.md", "NEW.md", "docs/cli.json"),
     },
-    { "docs/nav.toml": nav("docs/a.md", "docs/b.md", "docs/cli.json") },
+    {
+      "docs/cli.json":
+        '{"format":1,"commands":[{"path":"quantforge"},{"path":"quantforge run"}]}\n',
+      "docs/nav.toml": nav("docs/a.md", "docs/b.md", "docs/cli.json"),
+    },
   ]);
   git(directory, "tag", "v0.1.0", "main~2");
   git(directory, "tag", "v0.2.0", "main~1");
@@ -203,6 +208,7 @@ describe("the pull request of a snapshot", () => {
       changed: [],
       removed: [],
     });
+    assert.doesNotMatch(body, /asks what became/);
   });
 
   it("compares a new version with the last one before it", async () => {
@@ -210,12 +216,15 @@ describe("the pull request of a snapshot", () => {
     assert.equal((await propose("v0.2.0")).status, 0);
     const [{ body }] = github().pulls;
     assert.match(body, /^\| Compared with \| `v0\.1`, made from `v0\.1\.0` \|$/m);
-    // not `a`, whose links alone changed, nor the CLI reference, whose commit alone did
+    // not `a`, whose links alone changed
     assert.deepEqual(lists(body), {
-      added: ["/v0.2/new"],
-      changed: ["/v0.2/b"],
+      added: ["/v0.2/new", "/v0.2/cli/run"],
+      changed: ["/v0.2/b", "/v0.2/cli"],
       removed: ["/v0.1/old"],
     });
+    assert.match(body, /^- The check `gate` asks what became of each page below\. /m);
+    // named as it was, and redirected from where it would be in the new version
+    assert.match(body, /^ {2}- `\/v0\.1\/old`, or in `redirects\.json` `\/v0\.2\/old`$/m);
   });
 
   it("replaces a version with a patch release, whose tag the manifest keeps", async () => {
@@ -234,6 +243,7 @@ describe("the pull request of a snapshot", () => {
     const [{ title, body }] = pulls;
     assert.equal(title, "feat: replace v0.2 of the documentation with that of v0.2.1");
     assert.match(body, /^\| Compared with \| `v0\.2`, made from `v0\.2\.0` \|$/m);
+    // not the CLI reference, whose commit alone changed
     assert.deepEqual(lists(body), { added: [], changed: [], removed: ["/v0.2/new"] });
   });
 
