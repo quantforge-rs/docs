@@ -97,7 +97,11 @@ let address: string;
 
 /** Starts what `pnpm build` made, on a free port. */
 before(async () => {
-  server = spawn(process.execPath, [next, "start", "--port", "0"], { cwd: root });
+  server = spawn(process.execPath, [next, "start", "--port", "0"], {
+    cwd: root,
+    // as it was built, with the redirect of the gate's version (lib/redirects.ts)
+    env: { ...process.env, WITH_FIXTURE: "1" },
+  });
   address = await new Promise((resolve, reject) => {
     let said = "";
     const listen = (chunk: Buffer) => {
@@ -209,6 +213,22 @@ describe("the built site", () => {
       ]);
       assert.deepEqual(entries, expected, first);
     }
+  });
+
+  it("leads on for good from the address a page had before, as Markdown too", async () => {
+    for (const [from, to] of [
+      ["/v0.0/blocks", "/v0.0/code-blocks"],
+      ["/v0.0/blocks?a=b", "/v0.0/code-blocks?a=b"],
+      ["/v0.0/blocks.md", "/v0.0/code-blocks.md"],
+    ]) {
+      const response = await fetch(address + from, { redirect: "manual" });
+      assert.equal(response.status, 308, from);
+      assert.equal(response.headers.get("location"), to);
+    }
+    const asked = { headers: { accept: "text/markdown" } };
+    const page = await fetch(`${address}/v0.0/blocks`, asked);
+    assert.equal(page.headers.get("content-type"), "text/markdown; charset=utf-8");
+    assert.equal((await fetch(`${address}/v0.2/blocks`)).status, 404);
   });
 
   it("answers 404 to a page or a version that no bundle has", async () => {
@@ -604,6 +624,17 @@ describe("the MCP endpoint", () => {
       const { text, isError } = await call(client, "get_page", given);
       assert.equal(isError, false);
       assert.equal(text, await changelog(version), JSON.stringify(given));
+    }
+    await client.close();
+  });
+
+  it("reads a page by the address it had before", async () => {
+    const client = await connect();
+    const page = await (await fetch(`${address}/v0.0/code-blocks.md`)).text();
+    for (const path of ["/v0.0/blocks", `${site}/v0.0/blocks.md`]) {
+      const { text, isError } = await call(client, "get_page", { path });
+      assert.equal(isError, false, path);
+      assert.equal(text, page);
     }
     await client.close();
   });

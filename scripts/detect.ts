@@ -15,14 +15,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { setTimeout } from "node:timers/promises";
 import { gh } from "../exporter/github.ts";
 import { isInput } from "../exporter/inputs.ts";
+import { reportRun } from "./issue.ts";
 
 const PRODUCT = "repos/quantforge-rs/quantforge";
-const {
-  GITHUB_REPOSITORY: repository = "",
-  GITHUB_REF_NAME: ref = "",
-  GITHUB_RUN_ID: run = "",
-  RESULT: result = "",
-} = process.env;
+const { GITHUB_REPOSITORY: repository = "", GITHUB_REF_NAME: ref = "" } = process.env;
 const DOCS = `repos/${repository}`;
 
 const tasks: Record<string, () => void | Promise<void>> = { release, next, report };
@@ -129,31 +125,7 @@ async function runWorkflow(name: string, inputs: Record<string, string>): Promis
 }
 
 function report(): void {
-  const title = "The workflow detect fails";
-  const query = "state=open&creator=github-actions%5Bbot%5D&per_page=100";
-  const open = gh("GET", `${DOCS}/issues?${query}`).find(
-    (issue: { title: string }) => issue.title === title,
-  );
-  const address = `https://github.com/${repository}/actions/runs/${run}`;
-  if (result === "success") {
-    if (!open) return;
-    gh("POST", `${DOCS}/issues/${open.number}/comments`, {
-      body: `This run did not fail: ${address}`,
-    });
-    gh("PATCH", `${DOCS}/issues/${open.number}`, { state: "closed" });
-    console.log(`closed ${open.html_url}`);
-    return;
-  }
-  // a paragraph is one line, since GitHub shows a line's end in an issue as a break
-  const body = [
-    `The last run that failed: ${address}`,
-    "",
+  reportRun("detect", [
     "Until one succeeds, a new release of `quantforge` can be without its pull request, and `/next` can be behind `main`. The log of the run names the run of `snapshot` or `bundles` it started, where that is what failed.",
-    "",
-    "`detect` keeps this issue up to date, and closes it after a run that does not fail.",
-  ].join("\n");
-  const issue = open
-    ? gh("PATCH", `${DOCS}/issues/${open.number}`, { body })
-    : gh("POST", `${DOCS}/issues`, { title, body });
-  console.log(`${open ? "brought up to date" : "opened"} ${issue.html_url}`);
+  ]);
 }

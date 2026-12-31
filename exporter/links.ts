@@ -8,6 +8,17 @@ export const REPOSITORY = "https://github.com/quantforge-rs/quantforge";
 const RAW = "https://raw.githubusercontent.com/quantforge-rs/quantforge";
 const ON_MAIN = new RegExp(`^${REPOSITORY}/(?:blob|tree)/main(?=[/?#]|$)`);
 
+/** Whether an address is one outside the bundle, by its scheme or its host. */
+export function isExternal(url: string): boolean {
+  return /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(url);
+}
+
+/** Whether an address is one of `quantforge` at a commit, as the export writes it. */
+export function isPinned(url: string, commit: string): boolean {
+  const pinned = [`${REPOSITORY}/blob`, `${REPOSITORY}/tree`, RAW];
+  return pinned.some((start) => url.startsWith(`${start}/${commit}`));
+}
+
 /** Where the pages of a bundle are, for the links that lead to them. */
 export interface Places {
   commit: Commit;
@@ -28,7 +39,7 @@ export function address(root: string, route: string): string {
 export function rewrite(places: Places, page: Page, url: string, image: boolean): string {
   const { commit, root } = places;
   const onMain = ON_MAIN.test(url);
-  if (!onMain && /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(url)) return url;
+  if (!onMain && isExternal(url)) return url;
 
   const local = onMain ? `/${url.replace(ON_MAIN, "").replace(/^\//, "")}` : url;
   const [beforeAnchor, ...rest] = local.split("#");

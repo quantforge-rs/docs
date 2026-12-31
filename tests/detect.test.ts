@@ -1,69 +1,19 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { chmodSync, cpSync, readFileSync, writeFileSync } from "node:fs";
-import { delimiter, join } from "node:path";
 import { describe, it, mock } from "node:test";
 import { buildBundle } from "../exporter/bundle.ts";
 import { Commit } from "../exporter/git.ts";
 import { isInput } from "../exporter/inputs.ts";
+import { type Answers, runScript } from "./github.ts";
 import { nav, repository, temporary, write } from "./repository.ts";
 
-// a copy without packages, as in the workflow: an import of one would fail the report too
-const root = temporary();
-for (const path of ["package.json", "exporter", "scripts"])
-  cpSync(join(import.meta.dirname, "..", path), join(root, path), { recursive: true });
-const command = join(root, "scripts/detect.ts");
 const [BUILT, MAIN] = ["a".repeat(40), "b".repeat(40)];
 const DOCS = "repos/quantforge-rs/docs";
 const PRODUCT = "repos/quantforge-rs/quantforge";
 
-type Answers = Record<string, unknown>;
-
-/**
- * What stands in for `gh`: it gives the answers of a file beside it, and notes what writes.
- * Of a list in pages it gives the first alone, unless it is asked for all.
- */
-const GH = `#!${process.execPath}
-const { readFileSync, writeFileSync } = require("node:fs");
-const file = __dirname + "/github.json";
-const github = JSON.parse(readFileSync(file, "utf8"));
-const [api, option, method, path, ...options] = process.argv.slice(2);
-if (api !== "api" || option !== "--method") throw new Error("not a call of the API");
-const call = method + " " + path;
-if (method !== "GET") {
-  github.writes.push([call, JSON.parse(readFileSync(0, "utf8"))]);
-  writeFileSync(file, JSON.stringify(github));
-}
-if (!(call in github.answers)) {
-  console.error("no answer to " + call);
-  process.exit(1);
-}
-const answer = github.answers[call];
-const { pages = [answer] } = answer;
-console.log(JSON.stringify(options.includes("--paginate") && answer.pages ? pages.flat() : pages[0]));
-`;
-
 function detect(task: string, answers: Answers, { files = {}, env = {} } = {}) {
-  const [checkout, bin] = [temporary(), temporary()];
+  const checkout = temporary();
   write(checkout, files);
-  write(bin, { gh: GH });
-  chmodSync(join(bin, "gh"), 0o755);
-  const state = join(bin, "github.json");
-  writeFileSync(state, JSON.stringify({ answers, writes: [] }));
-  const { status, stdout, stderr } = spawnSync(process.execPath, [command, task], {
-    cwd: checkout,
-    env: {
-      ...process.env,
-      PATH: `${bin}${delimiter}${process.env.PATH}`,
-      GITHUB_REPOSITORY: "quantforge-rs/docs",
-      GITHUB_REF_NAME: "main",
-      GITHUB_RUN_ID: "7",
-      ...env,
-    },
-    encoding: "utf8",
-  });
-  const { writes } = JSON.parse(readFileSync(state, "utf8"));
-  return { status, stdout, stderr, writes };
+  return runScript(["detect.ts", task], answers, { checkout, env });
 }
 
 /** The answers to the start of a workflow, and to how its run went. */

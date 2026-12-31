@@ -10,6 +10,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { type Changes, comparePages, previousVersion } from "./compare.ts";
+import { FROM, TO } from "./description.ts";
 import { gh } from "./github.ts";
 import { readFiles } from "./read.ts";
 
@@ -91,12 +92,13 @@ function proposeBranch(): string {
 
 /** The description with this export in it. What others wrote around it stays. */
 function describe(description: string): string {
-  const [first, last] = ["<!-- snapshot.yml writes from here -->", "<!-- to here -->"];
   const changes = comparePages(before, bundle);
+  // the address of a version is there without a page of its own too
+  const gone = changes.removed.filter((route) => route !== `/${previous}`);
   const from = before ? `\`${previous}\`, made from \`${manifestOf(before).ref}\`` : "";
   // a paragraph is one line, since GitHub shows a line's end in a description as a break
   const written = [
-    first,
+    FROM,
     `The documentation of \`quantforge\` at its release \`${ref}\`, as ${version} of the site. The files are generated, so a mistake in one is fixed in \`quantforge\`, and not here.`,
     "",
     "| | |",
@@ -113,12 +115,17 @@ function describe(description: string): string {
     "### Before the merge",
     "",
     "- GitHub holds back the workflows of a pull request that a workflow opened, until somebody selects **Approve workflows to run**.",
+    ...(gone.length > 0
+      ? [
+          `- The check \`gate\` asks what became of ${gone.map((route) => `\`${route}\``).join(", ")}. One that has another name needs its old route and its new one in \`redirects.json\`, by a commit on this branch. One that is gone for good needs a line in this description that names it and says why, above this part or below it.`,
+        ]
+      : []),
     `- \`pnpm snapshot --ref ${ref} --verify\` compares these files with a new export of the tag.`,
-    last,
+    TO,
   ].join("\n");
-  const [start, end] = [description.indexOf(first), description.indexOf(last)];
+  const [start, end] = [description.indexOf(FROM), description.indexOf(TO)];
   if (start < 0 || end < start) return `${written}\n\n${description}`.trim();
-  return description.slice(0, start) + written + description.slice(end + last.length);
+  return description.slice(0, start) + written + description.slice(end + TO.length);
 }
 
 function pageLists(changes: Changes): string {

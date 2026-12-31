@@ -36,6 +36,12 @@ other bytes than before when the exporter is changed, and when a tag was moved.
 After a change of the exporter, a new run of `snapshot` for the tag brings the
 version up to date.
 
+`pnpm check:bundles` holds each version to what this page promises of its links and its
+navigation, whatever made its files: a link within the site leads to a page and an
+anchor of the bundle, and `nav.json` leads to every page. It reads the bundle at a
+directory that it is given, or all of those here. `pnpm gate` runs it, on `next` too
+([ADR 0008](docs/adr/0008-checks.md)).
+
 ## The bundle of `main`
 
 The bundle of `quantforge`'s `main` is published at an address that stays:

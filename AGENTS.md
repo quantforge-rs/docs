@@ -39,10 +39,11 @@ pnpm gate
 ```
 
 `pnpm gate` runs formatting and lint (`pnpm check`), the type check
-(`pnpm typecheck`), the tests (`pnpm test`), the build (`pnpm build`) and the
-tests of the site it made (`pnpm test:site`). The build fetches `quantforge`, so
-the gate needs the network. CI runs the same command. Run it before proposing a
-commit. `pnpm check:fix` writes the formatting and the safe
+(`pnpm typecheck`), the tests (`pnpm test`), the build (`pnpm build`), the checks of
+the bundles (`pnpm check:bundles`) and the tests of the site it made
+(`pnpm test:site`). The build fetches `quantforge`, so the gate needs the network. CI
+runs the same command, and on a pull request `scripts/removed-pages.ts` after it. Run
+it before proposing a commit. `pnpm check:fix` writes the formatting and the safe
 lint fixes.
 
 ## The exporter
@@ -96,6 +97,12 @@ builds a preview of every pull request.
   its bundle's, byte for byte (`lib/llms.ts`). The names, descriptions and parameters
   in `lib/mcp.ts` are what an agent works from, so a change to one is seen by its users,
   and the README and the page in `quantforge` describe them.
+- **A published address of a release keeps working.** `redirects.json` has the old route
+  of each page that was renamed within a version, with its new one, and the site, its
+  Markdown and `get_page` follow it. A page or an entry that goes without a redirect
+  needs a line in the pull request's description, by a person
+  ([ADR 0008](docs/adr/0008-checks.md)). So never add that line to make the check pass:
+  ask the maintainer what became of the page.
 - `lib/rate-limit.ts` is a copy from `website` too, with a weight added.
 - The security headers in `next.config.ts` are those of `website`.
 
@@ -122,6 +129,8 @@ builds a preview of every pull request.
   maintainer selects **Approve workflows to run**.
 - `verify` exports every version under `bundles/` again each week, and fails where
   the bytes are not those committed.
+- `links` asks the addresses outside the site each week, those of `next` and of the
+  latest release, and opens an issue where one is dead. No pull request waits on them.
 - A job whose token can write installs no package.
 - Branch protection requires the check `gate` by name, so a renamed job blocks
   every merge.

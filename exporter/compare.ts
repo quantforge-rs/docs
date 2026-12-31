@@ -1,3 +1,5 @@
+import { commandSlug } from "./cli-reference.ts";
+
 /** The files of a bundle, by their paths. */
 type Files = Map<string, Buffer>;
 
@@ -8,10 +10,14 @@ export interface Changes {
   removed: string[];
 }
 
-/** Compares the pages of two bundles; every page is new where there is none before. */
-export function comparePages(before: Files | null, after: Files): Changes {
-  const old = before ? readPages(before) : new Map<string, Page>();
-  const now = readPages(after);
+/**
+ * Compares the pages of two bundles, those of the CLI reference too. Every page is new where
+ * there is no bundle before, and gone where there is none after.
+ */
+export function comparePages(before: Files | null, after: Files | null): Changes {
+  const [old, now] = [before, after].map((files) =>
+    files ? readPages(files) : new Map<string, Page>(),
+  );
   const changes: Changes = { added: [], changed: [], removed: [] };
   for (const [file, { route, text }] of now) {
     const was = old.get(file);
@@ -28,10 +34,12 @@ export function comparePages(before: Files | null, after: Files): Changes {
  */
 export function previousVersion(version: string, published: string[]): string | null {
   if (published.includes(version)) return version;
-  const before = published
-    .filter((other) => /^v\d+\.\d+$/.test(other) && order(other, version) < 0)
-    .sort(order);
-  return before.at(-1) ?? null;
+  return releases(published).findLast((other) => order(other, version) < 0) ?? null;
+}
+
+/** The versions of releases among the names in `bundles/`, oldest first. `next` is none. */
+export function releases(names: string[]): string[] {
+  return names.filter((name) => /^v\d+\.\d+$/.test(name)).sort(order);
 }
 
 function order(a: string, b: string): number {
@@ -58,7 +66,7 @@ function readPages(files: Files): Map<string, Page> {
   );
   const pages = sections.flatMap((section: { pages: unknown[] }) => section.pages);
   return new Map(
-    pages.map(({ route, file }: { route: string; file: string }) => {
+    pages.flatMap(({ route, file }: { route: string; file: string }) => {
       const text = read(file)
         .replace(
           file === "cli.json"
@@ -68,7 +76,19 @@ function readPages(files: Files): Map<string, Page> {
         )
         .replaceAll(commit, "")
         .replace(root, "$1");
-      return [file, { route, text }];
+      const commands = file === "cli.json" ? commandPages(route, read(file)) : [];
+      return [[file, { route, text }], ...commands];
     }),
   );
+}
+
+/** The pages that the site makes of the commands, below that of the reference itself. */
+function commandPages(route: string, cli: string): [string, Page][] {
+  return JSON.parse(cli)
+    .commands.map((command: { path: string }) => [commandSlug(command.path), command])
+    .filter(([slug]: [string]) => slug !== "")
+    .map(([slug, command]: [string, object]) => [
+      `cli/${slug}`,
+      { route: `${route}/${slug}`, text: JSON.stringify(command) },
+    ]);
 }

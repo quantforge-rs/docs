@@ -2,7 +2,7 @@ import type { PhrasingContent, Root, RootContent, Table, TableRow } from "mdast"
 import remarkGfm from "remark-gfm";
 import remarkStringify from "remark-stringify";
 import { unified } from "unified";
-import type { CliReference } from "../exporter/cli-reference.ts";
+import { type CliReference, commandSlug } from "../exporter/cli-reference.ts";
 
 /** An entry of `docs/cli.json`, format 1, of which a page shows every key. */
 interface Command {
@@ -55,8 +55,7 @@ export function cliPages(cli: CliReference, title: string, route: string): CliPa
     if (!/^[a-z][\w-]*(?: [a-z][\w-]*)*$/.test(command.path)) {
       throw new Error(`cli.json has a command "${command.path}", which is no plain path`);
     }
-    const slug = command.path.split(" ").slice(1).join("/");
-    return { ...command, slug, about: about(command) };
+    return { ...command, slug: commandSlug(command.path), about: about(command) };
   });
 
   const root = commands.find(({ slug }) => slug === "");

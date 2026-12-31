@@ -13,6 +13,11 @@ export interface CliReference {
   commands: unknown[];
 }
 
+/** The place of a command's page under the reference: `data/sync`, and empty for the program. */
+export function commandSlug(path: string): string {
+  return path.split(" ").slice(1).join("/");
+}
+
 export function cliReference(commit: Commit): CliReference {
   if (commit.kind(DATA) === "file") {
     const commands = readData(commit.text(DATA));
