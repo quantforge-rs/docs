@@ -1,0 +1,83 @@
+name: snapshot
+
+# Makes a release of quantforge a version of the site: exports it at its tag, and opens a
+# pull request with what came out under `bundles/` (docs/adr/0003). Run from another branch
+# than `main`, it exports and proposes nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag of the release in quantforge, such as v0.2.0
+        required: true
+
+run-name: snapshot ${{ inputs.tag }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.tag }}
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # read, and never run: the whole history, since a page names its last change
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: quantforge-rs/quantforge
+          ref: refs/tags/${{ inputs.tag }}
+          path: quantforge
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Export the release, with a report
+        # named, so that a failure to the left of a pipe fails the step
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          {
+            echo '```text'
+            pnpm --silent snapshot --ref "$TAG" --out exported --repo quantforge
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundle
+          path: exported
+          if-no-files-found: error
+
+  # apart from the export, so that no package runs where the token can write
+  propose:
+    if: github.ref == 'refs/heads/main'
+    needs: export
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bundle
+          path: exported
+      - name: Open the pull request, or bring the open one up to date
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node exporter/propose.ts exported | tee -a "$GITHUB_STEP_SUMMARY"

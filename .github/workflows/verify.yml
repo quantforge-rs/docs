@@ -1,0 +1,53 @@
+name: verify
+
+# Exports the release of every version under `bundles/` again, and fails where the bytes
+# are not those committed. So a change of the exporter, of what it runs on or of a tag
+# that would alter a published version is seen before the next release.
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # read, and never run: the whole history, since a page names its last change
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: quantforge-rs/quantforge
+          path: quantforge
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Compare every version with a new export of its tag
+        # named, so that a failure to the left of a pipe fails the step
+        shell: bash
+        run: |
+          shopt -s nullglob
+          manifests=(bundles/*/manifest.json)
+          {
+            failed=0
+            echo '```text'
+            echo "versions: ${#manifests[@]}"
+            for manifest in "${manifests[@]}"; do
+              ref=$(jq --raw-output .ref "$manifest")
+              pnpm --silent snapshot --ref "$ref" --verify --repo quantforge 2>&1 || failed=1
+            done
+            echo '```'
+            exit "$failed"
+          } | tee -a "$GITHUB_STEP_SUMMARY"

@@ -206,6 +206,73 @@ excluded: 2
     assert.match(run("--ref=--all", "--repo", repo), /^1 .* has no ref --all\n/);
     assert.match(run("--ref", "main", "--repo", temporary()), /^1 git cannot read /);
     assert.match(run(), /^2 Usage: /);
-    assert.match(run("--ref", "main", "--verify"), /^2 Unknown option '--verify'/);
+    assert.match(run("--ref", "main", "--check"), /^2 Unknown option '--check'/);
+  });
+
+  it("puts a release in its version's place under bundles/, and no other ref", () => {
+    const [repo, cwd] = [release(), temporary()];
+    assert.equal(snapshot(["--ref", "v0.3.0", "--repo", repo], { cwd }).status, 0);
+    assert.deepEqual(readdirSync(join(cwd, "bundles")), ["v0.3"]);
+    const manifest = read(join(cwd, "bundles/v0.3")).get("manifest.json") ?? "";
+    assert.equal(JSON.parse(manifest).ref, "v0.3.0");
+
+    const { status, stderr } = snapshot(["--ref", "main", "--repo", repo], { cwd });
+    assert.equal(status, 1);
+    assert.match(stderr, /^main is not the tag of a release/);
+    assert.deepEqual(readdirSync(join(cwd, "bundles")), ["v0.3"]);
+  });
+});
+
+describe("snapshot --verify", () => {
+  const verify = (repo: string, cwd: string, ref = "v0.3.0") => {
+    const { status, stdout } = snapshot(["--ref", ref, "--verify", "--repo", repo], {
+      cwd,
+    });
+    return { status, stdout };
+  };
+
+  it("passes where the committed files are what the tag exports", () => {
+    const [repo, cwd] = [release(), temporary()];
+    snapshot(["--ref", "v0.3.0", "--repo", repo], { cwd });
+    assert.deepEqual(verify(repo, cwd), {
+      status: 0,
+      stdout: "bundles/v0.3 is what v0.3.0 exports: 6 files\n",
+    });
+  });
+
+  it("fails where they are not, names every file that differs and changes none", () => {
+    const [repo, cwd] = [release(), temporary()];
+    const bundle = join(cwd, "bundles/v0.3");
+    snapshot(["--ref", "v0.3.0", "--repo", repo], { cwd });
+    write(bundle, { "pages/a.md": "# A\n", "pages/z/mine.md": "# Mine\n" });
+    rmSync(join(bundle, "nav.json"));
+    const before = read(bundle);
+    assert.deepEqual(verify(repo, cwd), {
+      status: 1,
+      stdout: `bundles/v0.3 is not what v0.3.0 exports:
+  missing: nav.json
+  differs: pages/a.md
+  not exported: pages/z/mine.md
+`,
+    });
+    assert.deepEqual(read(bundle), before);
+  });
+
+  it("fails where another patch of the version is committed, or none is", () => {
+    const [repo, cwd] = [release(), temporary()];
+    assert.equal(verify(repo, cwd).status, 1);
+    assert.ok(!existsSync(join(cwd, "bundles")));
+
+    snapshot(["--ref", "v0.3.0", "--repo", repo], { cwd });
+    const changelog = "# Changelog\n\n## [0.3.1]\n\n- A fix.\n\n## [0.3.0]\n";
+    write(repo, { "CHANGELOG.md": changelog });
+    git(repo, "commit", "--quiet", "--all", "--message", "0.3.1");
+    git(repo, "tag", "v0.3.1");
+    const { status, stdout } = verify(repo, cwd, "v0.3.1");
+    assert.equal(status, 1);
+    assert.match(
+      stdout,
+      /^ {2}differs: manifest\.json\n {2}differs: pages\/changelog\.md$/m,
+    );
   });
 });
