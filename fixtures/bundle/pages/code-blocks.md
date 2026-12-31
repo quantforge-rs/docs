@@ -2,7 +2,7 @@
 title: "Code blocks"
 description: "Every block names its language, has a button that copies it, and scrolls sideways where a line is too long."
 source: "docs/code-blocks.md"
-commit: "4bd389bf56dc217486661c7f0736d59d137d618c"
+commit: "69bad69ba8a4e61fb80377189439207386d27db6"
 updated: "2026-01-01T00:00:00Z"
 ---
 

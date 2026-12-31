@@ -40,8 +40,9 @@ pnpm gate
 
 `pnpm gate` runs formatting and lint (`pnpm check`), the type check
 (`pnpm typecheck`), the tests (`pnpm test`), the build (`pnpm build`) and the
-tests of the site it made (`pnpm test:site`). CI runs the same command. Run it
-before proposing a commit. `pnpm check:fix` writes the formatting and the safe
+tests of the site it made (`pnpm test:site`). The build fetches `quantforge`, so
+the gate needs the network. CI runs the same command. Run it before proposing a
+commit. `pnpm check:fix` writes the formatting and the safe
 lint fixes.
 
 ## The exporter
@@ -64,13 +65,20 @@ builds a preview of every pull request.
   and `source.config.ts` its code theme, each with the commit of the private
   repository `website` it was copied from. A value changes there first. What
   only this site needs is in `app/global.css`.
+- **`content/` is what the site is built from**, and `pnpm content` writes it: a
+  root folder for each version, with its navigation from the bundle's `nav.json`
+  (`lib/content.ts`) and the CLI reference as Markdown pages from `cli.json`
+  (`lib/cli-pages.ts`). Git ignores it, and `bundles/next`, which the same step
+  exports from `main`. The build refuses a bundle whose files are not those of its
+  manifest, so none is edited by hand.
 - **A page is plain Markdown** and looks as it does on GitHub. What Fumadocs
   reads into Markdown beyond that is switched off in `source.config.ts`.
 - **A wide table or a long line scrolls inside its frame**, never the page. Look
   at a change on a phone's width too, in light and dark.
 - **`fixtures/bundle` is generated** by `pnpm fixture` from
   `fixtures/quantforge`, and a test compares the two. A change to the exporter's
-  bytes needs a new one.
+  bytes needs a new one. The gate builds it in as the version `v0.0`, which a
+  deployment does not have.
 - The headers in `next.config.ts` are those of `website`.
 
 ## Workflows
@@ -96,3 +104,21 @@ it, and both say so.
 
 A change that alters something stated in this guide updates it in the same
 change.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

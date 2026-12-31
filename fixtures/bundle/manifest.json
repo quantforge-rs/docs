@@ -2,14 +2,14 @@
   "format": 1,
   "exporter": 2,
   "repository": "https://github.com/quantforge-rs/quantforge",
-  "ref": "main",
-  "commit": "4bd389bf56dc217486661c7f0736d59d137d618c",
-  "version": "next",
+  "ref": "v0.0.1",
+  "commit": "69bad69ba8a4e61fb80377189439207386d27db6",
+  "version": "v0.0",
   "files": {
-    "cli.json": "77d55655ccab08143723ea60e1fc85a2578017eb6039ea8693b111bf64050746",
-    "nav.json": "2fc87ff4e0a02f4d8fd7a3924ffeda388453149451478a97d6e9e22f0ef31dfb",
-    "pages/code-blocks.md": "9277212b463785395111143ad4f1612b163e2642e695f1b542b630ccd4a9974b",
-    "pages/index.md": "82eb3e0d3f8287f3ba788f2213e98e6a1c7b261efeb60481d63d923cd6811601",
-    "pages/tables.md": "bbe9b310fbc51f9ca14b00c54d6466efc455538eac270433542d8f24d8881bfc"
+    "cli.json": "c8beb25f7327b667b2922fae93ed009bcc69e9134f6baa3cecda140ae2256576",
+    "nav.json": "ecbe43c31ec4b9183be9a7081fe719a8ff6da9b1da988282a8cb2390a3d354c6",
+    "pages/code-blocks.md": "ad044d111cede96600db46693190e7744afe60f3ed3833c10b315d560bdbfc48",
+    "pages/index.md": "479bda8fd110fe895819337c22d12cce99b6c790c6af8c005947c2dc22b25de7",
+    "pages/tables.md": "9f8bf7daab1febbb6d3bdaeb258acb29e4d5107f3b7c2a176696566a840839eb"
   }
 }

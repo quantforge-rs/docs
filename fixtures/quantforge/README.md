@@ -1,6 +1,6 @@
-# Sample pages
+# QuantForge
 
-These three pages are a fixture, not documentation. They hold one of everything that a page of the docs can hold, so that a change to the site shows here first. The other two are [code blocks](docs/code-blocks.md) and [tables](docs/tables.md).
+These pages are a fixture, not documentation. They hold one of everything that a page of the docs can hold, so that a change to the site shows here first. The others are [code blocks](docs/code-blocks.md) and [tables](docs/tables.md).
 
 ## Text
 

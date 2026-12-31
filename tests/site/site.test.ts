@@ -1,15 +1,84 @@
 import assert from "node:assert/strict";
 import { type ChildProcess, spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
+import { parse } from "yaml";
+import type { CliReference } from "../../exporter/cli-reference.ts";
+import { readSource } from "../../exporter/markdown.ts";
 
 const root = join(import.meta.dirname, "../..");
 const next = join(root, "node_modules/next/dist/bin/next");
-const nav = JSON.parse(readFileSync(join(root, "fixtures/bundle/nav.json"), "utf8"));
-const routes: string[] = nav.sections.flatMap(
-  ({ pages }: { pages: { route: string }[] }) => pages.map(({ route }) => route),
+
+interface Page {
+  title: string;
+  route: string;
+  /** The file, or the directory, of quantforge it was made from. */
+  source: string;
+  commit: string;
+  updated: string;
+  /** Its Markdown, front matter left out; `null` for a page of the CLI reference. */
+  body: string | null;
+}
+
+interface Version {
+  name: string;
+  /** Its first page, where it has none at its own address. */
+  first: string;
+  sections: { title: string; pages: { title: string; route: string }[] }[];
+  cli: CliReference & { commands: Record<string, unknown>[] };
+  pages: Page[];
+}
+
+/** What a bundle has for the site, read without the code that makes the site of it. */
+function readVersion(directory: string): Version {
+  const read = (path: string) => readFileSync(join(directory, path), "utf8");
+  const { version: name } = JSON.parse(read("manifest.json"));
+  const { sections } = JSON.parse(read("nav.json"));
+  const cli = JSON.parse(read("cli.json"));
+  const listed: { title: string; route: string; file: string }[] = sections.flatMap(
+    (section: { pages: unknown[] }) => section.pages,
+  );
+  const pages = listed.flatMap(({ title, route, file }): Page[] => {
+    if (file === "cli.json") {
+      const { source, commit, updated } = cli;
+      const made = { source, commit, updated, body: null };
+      const commands = cli.commands
+        .map(({ path }: { path: string }) => path)
+        .filter((path: string) => path.includes(" "))
+        .map((path: string) => {
+          return { title: path, route: commandRoute(route, path), ...made };
+        });
+      return [{ title, route, ...made }, ...commands];
+    }
+    const [, front, body] = /^---\n(.*?)\n---\n(.*)$/s.exec(read(file)) ?? [];
+    return [{ ...parse(front), route, body }];
+  });
+  return { name, first: listed[0].route, sections, cli, pages };
+}
+
+function commandRoute(route: string, path: string): string {
+  return [route, ...path.split(" ").slice(1)].join("/");
+}
+
+const versions = readdirSync(join(root, "bundles"))
+  .map((name) => readVersion(join(root, "bundles", name)))
+  .concat(readVersion(join(root, "fixtures/bundle")));
+const pages = versions.flatMap((version) =>
+  version.pages.map((page) => ({ ...page, version: version.name })),
 );
+const routes = pages.map(({ route }) => route);
+
+/** The text of a piece of HTML. */
+function text(html: string): string {
+  const entities: Record<string, string> = { lt: "<", gt: ">", quot: '"', amp: "&" };
+  return html
+    .replaceAll(/<svg.*?<\/svg>|<[^>]*>/gs, "")
+    .replaceAll(/&#(x?)([\da-f]+);/gi, (_, hex, code) =>
+      String.fromCodePoint(Number.parseInt(code, hex ? 16 : 10)),
+    )
+    .replaceAll(/&(lt|gt|quot|amp);/g, (_, name) => entities[name]);
+}
 
 let server: ChildProcess;
 let address: string;
@@ -31,16 +100,29 @@ before(async () => {
 });
 after(() => server.kill());
 
+const fetched = new Map<string, string>();
+
 async function html(route: string): Promise<string> {
+  const known = fetched.get(route);
+  if (known !== undefined) return known;
   const response = await fetch(address + route);
   assert.equal(response.status, 200, route);
-  return response.text();
+  const page = await response.text();
+  fetched.set(route, page);
+  return page;
+}
+
+/** Where an address redirects to, for now and not for good. */
+async function redirect(route: string): Promise<string | null> {
+  const response = await fetch(address + route, { redirect: "manual" });
+  assert.equal(response.status, 307, route);
+  return response.headers.get("location");
 }
 
 describe("the built site", () => {
-  for (const route of ["/", ...routes, "/no/such/page"]) {
+  for (const route of ["/", "/next", "/next/cli", "/v0.0", "/no/such/page"]) {
     it(`sends the security headers with ${route}`, async () => {
-      const { headers } = await fetch(address + route);
+      const { headers } = await fetch(address + route, { redirect: "manual" });
       assert.equal(headers.get("x-content-type-options"), "nosniff");
       assert.equal(headers.get("referrer-policy"), "strict-origin");
       assert.equal(headers.get("x-frame-options"), "DENY");
@@ -51,52 +133,161 @@ describe("the built site", () => {
     });
   }
 
-  it("has every page of the bundle, with one title each and kept from search engines", async () => {
-    assert.equal(routes.length, 3);
-    for (const route of routes) {
+  it("has every page of every bundle, with its one title and kept from search engines", async () => {
+    assert.equal(new Set(versions.map(({ cli }) => cli.kind)).size, 3);
+    for (const { route, title } of pages) {
       const page = await html(route);
-      assert.equal(page.match(/<h1[ >]/g)?.length, 1, route);
+      const titles = [...page.matchAll(/<h1[ >].*?<\/h1>/gs)].map(([h1]) => text(h1));
+      assert.deepEqual(titles, [`${title}Copy Anchor Link`], route);
       assert.match(page, /<meta name="robots" content="noindex"/);
     }
   });
 
-  it("answers 404 to a page that the bundle does not have", async () => {
-    for (const route of ["/next/no-such-page", "/no/such/page"]) {
+  it("says on every page its version, its source at a commit, and when that changed", async () => {
+    for (const { route, version, source, commit, updated } of pages) {
+      const page = await html(route);
+      const [line = ""] = /<article.*?<\/p>/s.exec(page) ?? [];
+      const day = new Date(updated).toLocaleDateString("en-GB", {
+        dateStyle: "long",
+        timeZone: "UTC",
+      });
+      assert.ok(
+        text(line).endsWith(
+          `${version}${source} at ${commit.slice(0, 7)}Last changed ${day}`,
+        ),
+        `${route}: ${text(line)}`,
+      );
+      const kind = source.includes(".") ? "blob" : "tree";
+      const link = `https://github.com/quantforge-rs/quantforge/${kind}/${commit}/${source}`;
+      assert.ok(line.includes(`href="${link}"`), route);
+    }
+  });
+
+  it("opens the latest release at /, and a version without a page there at its first", async () => {
+    const releases = versions
+      .map(({ name }) => /^v(\d+)\.(\d+)$/.exec(name))
+      .filter((release) => release !== null)
+      .sort(([, a, b], [, c, d]) => Number(c) - Number(a) || Number(d) - Number(b));
+    assert.equal(await redirect("/"), `/${releases[0][0]}`);
+    for (const { name, first } of versions) {
+      if (routes.includes(`/${name}`)) await html(`/${name}`);
+      else assert.equal(await redirect(`/${name}`), first);
+    }
+  });
+
+  it("says over every page of next, and over no other, that it is unreleased", async () => {
+    for (const { route, version } of pages) {
+      const before = (await html(route)).split("<article")[0];
+      const said = text(before).includes(
+        "Unreleased: main, not the version that cargo install gives.",
+      );
+      assert.equal(said, version === "next", route);
+    }
+  });
+
+  it("lists in the sidebar the sections of a version and their pages, in their order", async () => {
+    for (const { first, sections } of versions) {
+      const page = await html(first);
+      const [, tree] =
+        /<aside id="nd-sidebar".*?(<p class="inline-flex.*)<\/aside>/s.exec(page) ?? [
+          "",
+          "",
+        ];
+      const entries = [...tree.matchAll(/<(p|a) [^>]*?(?:href="([^"]*)")?>(.*?)<\/\1>/gs)]
+        .map(([, , href, name]) => [text(name), href])
+        .filter(([name]) => name !== "");
+      const expected = sections.flatMap(({ title, pages }) => [
+        [title, undefined],
+        ...pages.map(({ title, route }) => [title, route]),
+      ]);
+      assert.deepEqual(entries, expected, first);
+    }
+  });
+
+  it("answers 404 to a page or a version that no bundle has", async () => {
+    for (const route of ["/next/no-such-page", "/v0.2/cli", "/v9.9", "/no/such/page"]) {
       assert.equal((await fetch(address + route)).status, 404, route);
     }
   });
 
-  it("gives a heading the anchor that GitHub gives it", async () => {
-    const page = await html("/next");
-    const anchors = [...page.matchAll(/<h[1-4] id="([^"]+)" class="group/g)];
-    assert.deepEqual(
-      anchors.map(([, anchor]) => anchor),
-      [
-        "sample-pages",
-        "text",
-        "lists",
-        "a-heading-with-code-in-it",
-        "a-fourth-level",
-        "text-1",
-      ],
-    );
+  it("has the page and the heading that each link within it leads to", async () => {
+    let count = 0;
+    for (const { route } of pages) {
+      const [article = ""] = /<article.*<\/article>/s.exec(await html(route)) ?? [];
+      for (const [, href] of article.matchAll(/<a [^>]*?href="([/#][^"]*)"/g)) {
+        const [path, anchor] = text(href).split("#");
+        const target = await html(path || route);
+        const id = decodeURIComponent(anchor ?? "");
+        assert.ok(!anchor || target.includes(` id="${id}"`), `${route}: ${href}`);
+        count += 1;
+      }
+    }
+    assert.ok(count > 1000, `${count} links`);
   });
 
+  it("gives every heading of every page the anchor that GitHub gives it", async () => {
+    let count = 0;
+    for (const { route, body } of pages) {
+      if (body === null) continue;
+      const page = await html(route);
+      const anchors = [...page.matchAll(/<h[1-6] id="([^"]+)" class="group/g)];
+      const { headings } = readSource(route, body);
+      assert.deepEqual(
+        anchors.map(([, anchor]) => text(anchor)),
+        headings.map(({ anchor }) => anchor),
+        route,
+      );
+      count += headings.length;
+    }
+    assert.ok(count > 500, `${count} headings`);
+  });
+
+  it("shows of every command each argument, with its variable and its default", async () => {
+    const { cli, name } = versions.find(({ cli }) => cli.kind === "commands") as Version;
+    for (const command of cli.commands) {
+      const route = commandRoute(`/${name}/cli`, String(command.path));
+      const page = await html(route);
+      const rows = [...page.matchAll(/<tr>.*?<\/tr>/gs)].map(([row]) =>
+        [...row.matchAll(/<td>(.*?)<\/td>/gs)].map(([, cell]) => text(cell)),
+      );
+      for (const argument of command.arguments as Record<string, string | null>[]) {
+        const flag = argument.long ?? `<${argument.value_name}>`;
+        const row = rows.find(([first = ""]) => first.split(/[ ,]+/).includes(flag));
+        assert.ok(row, `${route} has no ${flag}`);
+        for (const value of [argument.env, argument.default]) {
+          if (value !== null)
+            assert.ok(row.includes(value), `${route} ${flag}: ${value}`);
+        }
+      }
+    }
+  });
+
+  it("shows the text of --help where a bundle has nothing else", async () => {
+    const { cli, name } = versions.find(({ cli }) => cli.kind === "help") as Version;
+    for (const { path, help } of cli.commands) {
+      const page = await html(commandRoute(`/${name}/cli`, String(path)));
+      const blocks = [...page.matchAll(/<pre.*?<\/pre>/gs)].map(([pre]) => text(pre));
+      assert.deepEqual(blocks, [String(help).trimEnd()]);
+    }
+  });
+});
+
+describe("a page of the fixture", () => {
   it("shows braces and placeholders as the text they are", async () => {
-    const page = await html("/next");
+    const page = await html("/v0.0");
     assert.match(page, /Braces such as \{this\} are text/);
     assert.match(page, /or &lt;REMOTE&gt;\./);
   });
 
   it("shows an image from its own address", async () => {
-    const page = await html("/next");
+    const page = await html("/v0.0");
     assert.deepEqual(page.match(/<img [^>]*>/g), [
       '<img src="https://quantforge.rs/apple-icon.png" alt="The mark of QuantForge"/>',
     ]);
   });
 
   it("names the language of every block of code, and colors it with the brand", async () => {
-    const page = await html("/next/code-blocks");
+    const page = await html("/v0.0/code-blocks");
     const languages = [...page.matchAll(/<figcaption[^>]*>([^<]*)</g)];
     assert.deepEqual(
       languages.map(([, language]) => language),
@@ -108,7 +299,7 @@ describe("the built site", () => {
   });
 
   it("puts every table in a frame that scrolls and takes the focus", async () => {
-    const page = await html("/next/tables");
+    const page = await html("/v0.0/tables");
     assert.equal(page.match(/<table>/g)?.length, 3);
     assert.equal(page.match(/<div class="table-wrap" tabindex="0"><table>/g)?.length, 3);
   });
