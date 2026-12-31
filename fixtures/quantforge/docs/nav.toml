@@ -1,0 +1,10 @@
+format = 1
+exclude = []
+
+[[sections]]
+title = "Sample pages"
+pages = [
+  { heading = "Sample pages", audience = "contributors" },
+  { file = "docs/code-blocks.md", audience = "contributors" },
+  { file = "docs/tables.md", audience = "contributors" },
+]

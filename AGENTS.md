@@ -39,9 +39,10 @@ pnpm gate
 ```
 
 `pnpm gate` runs formatting and lint (`pnpm check`), the type check
-(`pnpm typecheck`), the tests (`pnpm test`) and the build (`pnpm build`). CI
-runs the same command. Run it before proposing a commit. `pnpm check:fix`
-writes the formatting and the safe lint fixes.
+(`pnpm typecheck`), the tests (`pnpm test`), the build (`pnpm build`) and the
+tests of the site it made (`pnpm test:site`). CI runs the same command. Run it
+before proposing a commit. `pnpm check:fix` writes the formatting and the safe
+lint fixes.
 
 ## The exporter
 
@@ -53,6 +54,24 @@ sorted without a locale. `tests/snapshot.test.ts` ties the bytes to `EXPORTER`
 in `exporter/bundle.ts`, which every change to them raises.
 
 The exporter reads `quantforge` and never runs anything from it.
+
+## The site
+
+Fumadocs on Next.js. **A merge to `main` deploys to production**, and Vercel
+builds a preview of every pull request.
+
+- **The brand is a copy.** `app/brand.css` holds the tokens of `quantforge.rs`
+  and `source.config.ts` its code theme, each with the commit of the private
+  repository `website` it was copied from. A value changes there first. What
+  only this site needs is in `app/global.css`.
+- **A page is plain Markdown** and looks as it does on GitHub. What Fumadocs
+  reads into Markdown beyond that is switched off in `source.config.ts`.
+- **A wide table or a long line scrolls inside its frame**, never the page. Look
+  at a change on a phone's width too, in light and dark.
+- **`fixtures/bundle` is generated** by `pnpm fixture` from
+  `fixtures/quantforge`, and a test compares the two. A change to the exporter's
+  bytes needs a new one.
+- The headers in `next.config.ts` are those of `website`.
 
 ## Workflows
 

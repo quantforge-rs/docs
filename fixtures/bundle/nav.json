@@ -1,0 +1,28 @@
+{
+  "sections": [
+    {
+      "title": "Sample pages",
+      "pages": [
+        {
+          "title": "Sample pages",
+          "audience": "contributors",
+          "route": "/next",
+          "file": "pages/index.md"
+        },
+        {
+          "title": "Code blocks",
+          "audience": "contributors",
+          "route": "/next/code-blocks",
+          "file": "pages/code-blocks.md"
+        },
+        {
+          "title": "Tables",
+          "audience": "contributors",
+          "route": "/next/tables",
+          "file": "pages/tables.md"
+        }
+      ]
+    }
+  ],
+  "excluded": []
+}
