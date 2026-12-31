@@ -38,16 +38,8 @@ jobs:
         # named, so that a failure to the left of a pipe fails the step
         shell: bash
         run: |
-          shopt -s nullglob
-          manifests=(bundles/*/manifest.json)
           {
-            failed=0
             echo '```text'
-            echo "versions: ${#manifests[@]}"
-            for manifest in "${manifests[@]}"; do
-              ref=$(jq --raw-output .ref "$manifest")
-              pnpm --silent snapshot --ref "$ref" --verify --repo quantforge 2>&1 || failed=1
-            done
+            pnpm --silent snapshot --verify --repo quantforge 2>&1
             echo '```'
-            exit "$failed"
           } | tee -a "$GITHUB_STEP_SUMMARY"

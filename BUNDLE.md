@@ -30,7 +30,8 @@ where one does:
 pnpm snapshot --ref v0.2.0 --verify
 ```
 
-The workflow `verify` does so every Monday for every version here. An export has
+Without `--ref` it does so for every version here, with the tag that each one's
+manifest names. The workflow `verify` runs that every Monday. An export has
 other bytes than before when the exporter is changed, and when a tag was moved.
 After a change of the exporter, a new run of `snapshot` for the tag brings the
 version up to date.

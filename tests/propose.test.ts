@@ -101,7 +101,7 @@ function releases(): string {
     {
       "README.md": "# QuantForge\n",
       "docs/a.md":
-        "# A\n\n[B](b.md), [B][b], [the code](../src/lib.rs) and `commit: x`.\n\n[b]: b.md#b\n",
+        "# A\n\n[B](b.md), [B]( b.md), [B][b], [the code](../src/lib.rs) and `commit: x`.\n\n[b]: b.md#b\n",
       "docs/b.md": "# B\n",
       "OLD.md": "# Old\n",
       "src/lib.rs": "//! QuantForge\n",

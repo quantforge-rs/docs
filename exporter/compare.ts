@@ -53,7 +53,7 @@ function readPages(files: Files): Map<string, Page> {
   const { sections } = JSON.parse(read("nav.json"));
   // a link to a page, as the export writes it: `](/v0.2/changelog)` or `]: /v0.2/changelog`
   const root = new RegExp(
-    String.raw`(\]\(<?|\]:\s*<?)/${version.replaceAll(".", "\\.")}(?=[/#)>\s]|$)`,
+    String.raw`(\](?:\(|:)\s*<?)/${version.replaceAll(".", "\\.")}(?=[/#)>\s]|$)`,
     "g",
   );
   const pages = sections.flatMap((section: { pages: unknown[] }) => section.pages);

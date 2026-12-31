@@ -1,12 +1,23 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { existsSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
+import { join } from "node:path";
 
-/** The bytes of every file under a directory, by its path there; none where it is missing. */
+/**
+ * The bytes of every file under a directory, by its path there; none where it is missing.
+ * A symbolic link is not followed: its bytes are the path it names, as they are for Git.
+ */
 export function readFiles(directory: string): Map<string, Buffer> {
-  if (!existsSync(directory)) return new Map();
-  const paths = readdirSync(directory, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => relative(directory, join(entry.parentPath, entry.name)))
-    .sort();
-  return new Map(paths.map((path) => [path, readFileSync(join(directory, path))]));
+  const files: [string, Buffer][] = [];
+  // not the recursive `readdirSync`, which goes into a directory that a link names
+  const walk = (below: string) => {
+    for (const entry of readdirSync(join(directory, below), { withFileTypes: true })) {
+      const path = join(below, entry.name);
+      const at = join(directory, path);
+      if (entry.isDirectory()) walk(path);
+      else if (entry.isSymbolicLink())
+        files.push([path, readlinkSync(at, { encoding: "buffer" })]);
+      else files.push([path, readFileSync(at)]);
+    }
+  };
+  if (existsSync(directory)) walk("");
+  return new Map(files.sort(([a], [b]) => (a < b ? -1 : 1)));
 }

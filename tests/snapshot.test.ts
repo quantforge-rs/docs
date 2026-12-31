@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+} from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { EXPORTER, sha256 } from "../exporter/bundle.ts";
@@ -274,5 +282,57 @@ describe("snapshot --verify", () => {
       stdout,
       /^ {2}differs: manifest\.json\n {2}differs: pages\/changelog\.md$/m,
     );
+  });
+
+  it("fails where a symbolic link is added, or stands for a file", () => {
+    const [repo, cwd] = [release(), temporary()];
+    const bundle = join(cwd, "bundles/v0.3");
+    snapshot(["--ref", "v0.3.0", "--repo", repo], { cwd });
+    symlinkSync("pages", join(bundle, "more"));
+    write(cwd, { "a.md": readFileSync(join(bundle, "pages/a.md"), "utf8") });
+    rmSync(join(bundle, "pages/a.md"));
+    symlinkSync("../../../a.md", join(bundle, "pages/a.md"));
+    const { status, stdout } = verify(repo, cwd);
+    assert.equal(status, 1);
+    assert.match(stdout, /:\n {2}not exported: more\n {2}differs: pages\/a\.md\n$/);
+  });
+});
+
+describe("snapshot --verify without a ref", () => {
+  const verify = (repo: string, cwd: string) => {
+    const { status, stdout } = snapshot(["--verify", "--repo", repo], { cwd });
+    return { status, stdout };
+  };
+
+  it("passes where there is no version, and where every one is what its tag exports", () => {
+    const [repo, cwd] = [release(), temporary()];
+    assert.deepEqual(verify(repo, cwd), { status: 0, stdout: "versions: 0\n" });
+
+    snapshot(["--ref", "v0.3.0", "--repo", repo], { cwd });
+    snapshot(["--ref", "main", "--out", "bundles/next", "--repo", repo], { cwd });
+    assert.deepEqual(verify(repo, cwd), {
+      status: 0,
+      stdout: "versions: 1\nbundles/v0.3 is what v0.3.0 exports: 6 files\n",
+    });
+  });
+
+  it("fails for a version without its manifest or with another's, and compares the rest", () => {
+    const [repo, cwd] = [release(), temporary()];
+    snapshot(["--ref", "v0.3.0", "--repo", repo], { cwd });
+    const bundles = join(cwd, "bundles");
+    // a whole bundle in the place of another version, one without its manifest, and one
+    // whose tag is gone
+    cpSync(join(bundles, "v0.3"), join(bundles, "v0.1"), { recursive: true });
+    cpSync(join(bundles, "v0.3"), join(bundles, "v0.2"), { recursive: true });
+    rmSync(join(bundles, "v0.2/manifest.json"));
+    write(join(bundles, "v0.0"), { "manifest.json": '{ "ref": "v0.0.1" }\n' });
+    assert.deepEqual(verify(repo, cwd), {
+      status: 1,
+      stdout: `versions: 4
+bundles/v0.1 is made from v0.3.0, which is no release of v0.1
+bundles/v0.2 has no manifest.json that names its ref
+bundles/v0.3 is what v0.3.0 exports: 6 files
+`,
+    });
   });
 });
