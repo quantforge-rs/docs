@@ -4,7 +4,7 @@ import type { DefaultSearchDialogProps } from "fumadocs-ui/components/dialog/sea
 import { usePathname } from "next/navigation";
 import { lazy } from "react";
 
-const Dialog = lazy(() => import("fumadocs-ui/components/dialog/search-default"));
+const Dialog = lazy(() => import("./search-dialog"));
 
 /**
  * The search of the version that is being read, with the others of `tags` to choose from.

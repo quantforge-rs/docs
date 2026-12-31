@@ -107,8 +107,14 @@ a deployment is promoted ([README](README.md#rolling-back)).
   needs a line in the pull request's description, by a person
   ([ADR 0008](docs/adr/0008-checks.md)). So never add that line to make the check pass:
   ask the maintainer what became of the page.
+- **What is counted is on the privacy page of `quantforge.rs` first**, and in
+  `docs/analytics.md` of `website`: a pageview and the three events of
+  `lib/analytics.ts`, whose names never change. No event carries what a reader typed, so
+  PostHog's autocapture stays off. Only a production deployment sends anything
+  ([ADR 0009](docs/adr/0009-analytics.md)).
 - `lib/rate-limit.ts` is a copy from `website` too, with a weight added.
-- The security headers in `next.config.ts` are those of `website`.
+- The security headers in `next.config.ts` are those of `website`, and so are the rules for
+  `/ingest`, PostHog's way through the site. The site sets no cookie.
 
 ## Workflows
 
