@@ -1,4 +1,4 @@
-# ADR 0003: What the site is built from
+# ADR 0004: What the site is built from
 
 - Status: Accepted
 - Date: 2026-12-31
@@ -17,7 +17,7 @@ command.
 
 ## Decision
 
-1. **Releases.** `versions/v0.2` is the bundle of the latest patch of 0.2, as the
+1. **Releases.** `bundles/v0.2` is the bundle of the latest patch of 0.2, as the
    exporter wrote it. The build checks each file against the bundle's manifest.
 2. **`next`.** Every build fetches `main` of `quantforge` and exports it with the
    exporter of the commit that is built. If either fails, so does the build.

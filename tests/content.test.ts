@@ -145,9 +145,9 @@ describe("the content of the site", () => {
   });
 });
 
-describe("the releases in versions/", () => {
-  const versions = join(import.meta.dirname, "../versions");
-  const names = readdirSync(versions).filter((name) => name !== "next");
+describe("the releases in bundles/", () => {
+  const bundles = join(import.meta.dirname, "../bundles");
+  const names = readdirSync(bundles).filter((name) => name !== "next");
 
   it("are found", () => {
     assert.ok(names.length > 0);
@@ -155,7 +155,7 @@ describe("the releases in versions/", () => {
 
   for (const name of names) {
     it(`${name} is a whole bundle of its own version`, () => {
-      const content = siteContent([readFiles(join(versions, name))]);
+      const content = siteContent([readFiles(join(bundles, name))]);
       assert.ok(content.has(`${name}/meta.json`));
     });
   }

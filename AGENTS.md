@@ -68,9 +68,9 @@ builds a preview of every pull request.
 - **`content/` is what the site is built from**, and `pnpm content` writes it: a
   root folder for each version, with its navigation from the bundle's `nav.json`
   (`lib/content.ts`) and the CLI reference as Markdown pages from `cli.json`
-  (`lib/cli-pages.ts`). Git ignores it, and `versions/next`.
-- **`versions/v*` holds the bundles of the releases, never edited by hand.** The
-  build refuses one whose files are not those of its manifest.
+  (`lib/cli-pages.ts`). Git ignores it, and `bundles/next`, which the same step
+  exports from `main`. The build refuses a bundle whose files are not those of its
+  manifest, so none is edited by hand.
 - **A page is plain Markdown** and looks as it does on GitHub. What Fumadocs
   reads into Markdown beyond that is switched off in `source.config.ts`.
 - **A wide table or a long line scrolls inside its frame**, never the page. Look

@@ -61,8 +61,8 @@ function commandRoute(route: string, path: string): string {
   return [route, ...path.split(" ").slice(1)].join("/");
 }
 
-const versions = readdirSync(join(root, "versions"))
-  .map((name) => readVersion(join(root, "versions", name)))
+const versions = readdirSync(join(root, "bundles"))
+  .map((name) => readVersion(join(root, "bundles", name)))
   .concat(readVersion(join(root, "fixtures/bundle")));
 const pages = versions.flatMap((version) =>
   version.pages.map((page) => ({ ...page, version: version.name })),

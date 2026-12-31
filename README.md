@@ -41,10 +41,9 @@ pnpm gate    # formatting, lint, types, tests, build, and tests of what was buil
 The site is built from `content/`, which `pnpm content` writes and both `pnpm dev`
 and `pnpm build` run first. It has a folder for each version:
 
-- **The releases** are the bundles in `versions/`, committed as they were exported.
-  A new one is `pnpm snapshot --ref v0.3.0 --out versions/v0.3`.
+- **The releases** are the bundles in `bundles/`, as the exporter wrote them.
 - **`next`** is exported from `quantforge`'s `main` each time, so this step needs
-  the network. [ADR 0003](docs/adr/0003-site-content.md) has the reasons.
+  the network. [ADR 0004](docs/adr/0004-site-content.md) has the reasons.
 
 The gate adds a version `v0.0`, whose pages hold one of everything that a page can
 hold. `WITH_FIXTURE=1 pnpm dev` shows it. It is the bundle in `fixtures/bundle`,
