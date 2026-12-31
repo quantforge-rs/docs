@@ -90,6 +90,13 @@ builds a preview of every pull request.
   ([ADR 0005](docs/adr/0005-search.md)).
 - **The site's search stays within one version**, the one being read unless the
   reader chooses another. It is a route of this site and uses no other service.
+- **A tool reads the latest release**, unless a path or the parameter `version` names
+  another: no `llms.txt`, Markdown or answer of `/api/mcp` holds anything of `next`
+  that was not asked for ([ADR 0007](docs/adr/0007-tools.md)). The text of a page is
+  its bundle's, byte for byte (`lib/llms.ts`). The names, descriptions and parameters
+  in `lib/mcp.ts` are what an agent works from, so a change to one is seen by its users,
+  and the README and the page in `quantforge` describe them.
+- `lib/rate-limit.ts` is a copy from `website` too, with a weight added.
 - The security headers in `next.config.ts` are those of `website`.
 
 ## Workflows
