@@ -15,6 +15,27 @@ This page describes format `1`. A reader refuses a format it does not know.
 pnpm snapshot --ref v0.2.0 --out /tmp/v0.2 --repo ../quantforge
 ```
 
+## The bundles of the releases
+
+A release's bundle is a version of the site, in `bundles/<version>/` of this
+repository: `bundles/v0.2/` for `v0.2.0`. A patch release replaces the bundle of
+its minor version, and `ref` in the manifest names the exact tag.
+
+The workflow `snapshot` takes a release's tag and opens the pull request that
+adds or replaces its version. `--verify` compares a version with a new export of
+its tag. It writes nothing, names every file that differs, and exits with 1
+where one does:
+
+```bash
+pnpm snapshot --ref v0.2.0 --verify
+```
+
+Without `--ref` it does so for every version here, with the tag that each one's
+manifest names. The workflow `verify` runs that every Monday. An export has
+other bytes than before when the exporter is changed, and when a tag was moved.
+After a change of the exporter, a new run of `snapshot` for the tag brings the
+version up to date.
+
 ## The bundle of `main`
 
 The bundle of `quantforge`'s `main` is published at an address that stays:
@@ -215,8 +236,10 @@ exported.
 It needs the whole history, since a page names the commit that last changed it.
 A shallow clone is refused: it would name the wrong one.
 
-`--out` names a directory that is new, empty or a bundle, which is replaced. An
-export that fails writes nothing, and lists everything that has to be fixed.
+`--out` names a directory that is new, empty or a bundle, which is replaced.
+Without it the tag of a release goes to its version's place under `bundles/`,
+and any other ref is refused. An export that fails writes nothing, and lists
+everything that has to be fixed.
 
 One that succeeds prints a report:
 

@@ -24,6 +24,14 @@ git clone https://github.com/quantforge-rs/quantforge ../quantforge
 pnpm snapshot --ref v0.2.0 --out /tmp/v0.2
 ```
 
+The bundle of each release is in `bundles/`, one for a minor version. The workflow
+`snapshot` opens the pull request that adds or replaces one, from the release's
+tag:
+
+```bash
+gh workflow run snapshot.yml --repo quantforge-rs/docs --field tag=v0.2.0
+```
+
 [docs/adr/](docs/adr/) records the decisions behind this.
 
 ## Working on it

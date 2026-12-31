@@ -56,6 +56,11 @@ in `exporter/bundle.ts`, which every change to them raises.
 
 The exporter reads `quantforge` and never runs anything from it.
 
+**`bundles/` is generated**: one directory for each version, which only the
+workflow `snapshot` writes. A mistake in a page there is fixed in `quantforge`.
+A change that raises `EXPORTER` makes `verify` fail for every version, until
+`snapshot` has run again for each one's tag.
+
 ## The site
 
 Fumadocs on Next.js. **A merge to `main` deploys to production**, and Vercel
@@ -90,11 +95,19 @@ builds a preview of every pull request.
 - No workflow uses `pull_request_target` or `workflow_run`.
 - `bundles` exports every release and `main` of `quantforge` on each pull
   request, and publishes the bundle of `main` from here on each push to `main`.
+- `snapshot` takes a release's tag by a dispatch, and opens the pull request that
+  adds or replaces its version, or brings the open one up to date
+  ([ADR 0003](docs/adr/0003-snapshot-pull-request.md)). Its checks wait until the
+  maintainer selects **Approve workflows to run**.
+- `verify` exports every version under `bundles/` again each week, and fails where
+  the bytes are not those committed.
+- A job whose token can write installs no package.
 - Branch protection requires the check `gate` by name, so a renamed job blocks
   every merge.
 
-`tests/workflows.test.ts` holds the pins, the permissions at the top, the two
-events and the job's name. The rest is for a review to see.
+`tests/workflows.test.ts` holds the pins, the permissions at the top, the jobs
+that can write, the two events and the job's name. The rest is for a review to
+see.
 
 ## Decisions
 

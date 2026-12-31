@@ -49,6 +49,17 @@ describe("workflows", () => {
       assert.deepEqual(content.permissions, { contents: "read" });
     });
 
+    it(`${name} installs no package where the token can write`, () => {
+      const jobs = Object.values(content.jobs) as {
+        permissions?: string | Record<string, string>;
+        steps?: { run?: string }[];
+      }[];
+      for (const { permissions = {}, steps = [] } of jobs) {
+        if (!JSON.stringify(permissions).includes("write")) continue;
+        assert.ok(!steps.some(({ run = "" }) => /\b(npm|pnpm|npx|corepack)\b/.test(run)));
+      }
+    });
+
     it(`${name} is not started by an event that hands a fork's code a write token`, () => {
       const events = typeof content.on === "string" ? [content.on] : content.on;
       const names = Array.isArray(events) ? events : Object.keys(events);
