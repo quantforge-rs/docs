@@ -34,6 +34,54 @@ gh workflow run snapshot.yml --repo quantforge-rs/docs --field tag=v0.2.0
 
 [docs/adr/](docs/adr/) records the decisions behind this.
 
+## With a coding agent
+
+The site answers tools as well as readers. An agent gets the documentation of the
+latest release, unless it asks for another version. These addresses work once the
+site is open.
+
+**The MCP server** at `https://docs.quantforge.rs/api/mcp` searches the pages and
+reads them. It needs no key and changes nothing. One IP address can send at least 120
+messages a minute, and may be told to wait beyond that. To add it to Claude Code, or to
+Codex:
+
+```bash
+claude mcp add --transport http quantforge-docs https://docs.quantforge.rs/api/mcp
+codex mcp add quantforge-docs --url https://docs.quantforge.rs/api/mcp
+```
+
+Claude Code and GitHub Copilot also read it from a project's `.mcp.json`. Any other
+agent that takes an MCP server over streamable HTTP needs the address alone.
+
+```json
+{
+  "mcpServers": {
+    "quantforge-docs": {
+      "type": "http",
+      "url": "https://docs.quantforge.rs/api/mcp"
+    }
+  }
+}
+```
+
+| Tool         | Gives                                                               |
+| ------------ | ------------------------------------------------------------------- |
+| `search`     | the pages that have every word of a query, and the parts that match |
+| `get_page`   | a page as Markdown, or the part of it under one heading             |
+| `list_pages` | the pages of a version, in their sections                           |
+
+Each takes a `version`, such as `v0.1`, or `next` for what is not released.
+
+**Without MCP**, the same is there as plain text:
+
+- [`/llms.txt`](https://docs.quantforge.rs/llms.txt) lists the pages, and
+  [`/llms-full.txt`](https://docs.quantforge.rs/llms-full.txt) has all of them in
+  one file. Another version has its own, such as `/next/llms.txt`.
+- A page's address with `.md` is its Markdown, such as `/v0.2/changelog.md`. So is
+  the address itself, for a request with `Accept: text/markdown`.
+
+[ADR 0007](docs/adr/0007-tools.md) has the reasons.
+
 ## Working on it
 
 You need Node.js 24. Its `corepack` runs the pnpm version that `package.json`

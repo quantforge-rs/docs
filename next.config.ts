@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 import { siteUrl } from "./lib/site.ts";
 
 const config: NextConfig = {
+  // a page's address with `.md` is its Markdown (app/md)
+  async rewrites() {
+    return [{ source: "/:path*.md", destination: "/md/:path*" }];
+  },
   async headers() {
     return [
       // the addresses that Vercel gives a deployment are not for a search engine

@@ -4,9 +4,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import { get } from "node:http";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { parse } from "yaml";
 import type { CliReference } from "../../exporter/cli-reference.ts";
 import { readSource } from "../../exporter/markdown.ts";
+import { LIMIT } from "../../lib/part.ts";
 
 const root = join(import.meta.dirname, "../..");
 const next = join(root, "node_modules/next/dist/bin/next");
@@ -298,10 +300,10 @@ describe("what a search engine and a social network are told", () => {
   });
 
   it("names in robots.txt a sitemap with those pages alone, and closes nothing", async () => {
-    const robots = await html("/robots.txt");
-    assert.match(robots, /^User-Agent: \*\nAllow: \/\n/);
-    assert.doesNotMatch(robots, /Disallow/);
-    assert.ok(robots.includes(`Sitemap: ${site}/sitemap.xml`));
+    const rules = await html("/robots.txt");
+    assert.match(rules, /^User-Agent: \*\nAllow: \/\n/);
+    assert.doesNotMatch(rules, /Disallow/);
+    assert.ok(rules.includes(`Sitemap: ${site}/sitemap.xml`));
 
     const listed = [
       ...(await html("/sitemap.xml")).matchAll(
@@ -314,21 +316,32 @@ describe("what a search engine and a social network are told", () => {
     assert.deepEqual(listed.sort(), expected.sort());
   });
 
+  /** The `X-Robots-Tag` of an address, asked for at a host. */
+  const robots = (host: string, route: string) =>
+    new Promise((resolve, reject) => {
+      get(address + route, { headers: { host } }, (response) => {
+        response.resume();
+        resolve(response.headers["x-robots-tag"]);
+      }).on("error", reject);
+    });
+
   it("asks for no index at any host but its own", async () => {
-    const asked = (host: string) =>
-      new Promise((resolve, reject) => {
-        get(`${address}/${latest}`, { headers: { host } }, (response) => {
-          response.resume();
-          resolve(response.headers["x-robots-tag"]);
-        }).on("error", reject);
-      });
-    assert.equal(await asked("docs.quantforge.rs"), undefined);
+    assert.equal(await robots("docs.quantforge.rs", `/${latest}`), undefined);
     for (const host of [
       "docs-git-a-branch.vercel.app",
       "docs-quantforge.rs",
       "localhost",
     ])
-      assert.equal(await asked(host), "noindex", host);
+      assert.equal(await robots(host, `/${latest}`), "noindex", host);
+  });
+
+  it("asks for none of what a tool reads, at its own host too", async () => {
+    for (const { name, first } of versions) {
+      for (const route of [`${first}.md`, `/${name}/llms.txt`, `/${name}/llms-full.txt`])
+        assert.equal(await robots("docs.quantforge.rs", route), "noindex", route);
+    }
+    for (const route of ["/llms.txt", "/llms-full.txt"])
+      assert.equal(await robots("docs.quantforge.rs", route), "noindex", route);
   });
 
   it("gives every page a title, a description and a card of its own", async () => {
@@ -395,6 +408,285 @@ describe("the search", () => {
         assert.ok(!anchor || page.includes(` id="${anchor}"`), url);
       }
     }
+  });
+});
+
+describe("what a tool reads", () => {
+  /** What an address answers to a request that accepts `accept`. */
+  async function read(route: string, accept = "*/*") {
+    const response = await fetch(address + route, { headers: { accept } });
+    assert.equal(response.status, 200, route);
+    return { type: response.headers.get("content-type"), response };
+  }
+
+  async function markdown(route: string, accept?: string): Promise<string> {
+    const { type, response } = await read(route, accept);
+    assert.equal(type, "text/markdown; charset=utf-8", route);
+    return response.text();
+  }
+
+  async function plain(route: string): Promise<string> {
+    const { type, response } = await read(route);
+    assert.equal(type, "text/plain; charset=utf-8", route);
+    return response.text();
+  }
+
+  it("gives every page as the Markdown of its bundle, under what it describes", async () => {
+    for (const { route, title, version, body, source, commit, updated } of pages) {
+      const [, front, text] =
+        /^---\n(.*?)\n---\n(.*)$/s.exec(await markdown(`${route}.md`)) ?? [];
+      const kind = source.includes(".") ? "blob" : "tree";
+      assert.deepEqual(parse(front), {
+        url: site + route,
+        version: version === "next" ? "next, unreleased" : version,
+        source: `https://github.com/quantforge-rs/quantforge/${kind}/${commit}/${source}`,
+        updated,
+      });
+      if (body === null) assert.ok(text.startsWith(`\n# ${title}\n`), route);
+      else assert.equal(text, body, route);
+    }
+  });
+
+  it("gives the same at the page's own address to a client that prefers Markdown", async () => {
+    for (const { route } of pages) {
+      const asked = await markdown(route, "text/markdown, text/html, */*");
+      assert.equal(asked, await markdown(`${route}.md`), route);
+    }
+    for (const accept of [
+      "*/*",
+      "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      "text/html, text/markdown;q=0.5",
+    ]) {
+      const { type } = await read(`/${latest}`, accept);
+      assert.equal(type, "text/html; charset=utf-8", accept);
+    }
+  });
+
+  it("leads from a version without a page of its own to its first, as Markdown", async () => {
+    for (const { name, first } of versions) {
+      if (routes.includes(`/${name}`)) continue;
+      assert.equal(await redirect(`/${name}.md`), `${first}.md`);
+      assert.equal(
+        await markdown(`/${name}`, "text/markdown"),
+        await markdown(`${first}.md`),
+      );
+    }
+  });
+
+  it("answers 404 where there is no page", async () => {
+    const accept = { headers: { accept: "text/markdown" } };
+    for (const route of ["/next/no-such-page", "/v9.9", "/v0.2/cli"]) {
+      assert.equal((await fetch(`${address}${route}.md`)).status, 404, route);
+      assert.equal((await fetch(address + route, accept)).status, 404, route);
+    }
+    for (const route of ["/v9.9/llms.txt", "/v9.9/llms-full.txt"])
+      assert.equal((await fetch(address + route)).status, 404, route);
+  });
+
+  it("lists in the llms.txt of a version its sections and pages, and the other versions", async () => {
+    for (const { name, sections, pages } of versions) {
+      const index = await plain(`/${name}/llms.txt`);
+      assert.ok(index.startsWith(`# QuantForge ${name}\n\n> `), name);
+      assert.equal(/\bunreleased\b/.test(index.split("\n## ")[0]), name === "next", name);
+      const titles = [...index.matchAll(/^## (.*)$/gm)].map(([, title]) => title);
+      assert.deepEqual(titles, [...sections.map(({ title }) => title), "Other versions"]);
+
+      const links = [...index.matchAll(/^- \[(.*?)\]\((.*?)\)/gm)];
+      const others = versions.filter((version) => version.name !== name);
+      assert.deepEqual(
+        links.slice(0, pages.length).map(([, title, url]) => [title, url]),
+        pages.map(({ title, route }) => [title, `${site}${route}.md`]),
+      );
+      assert.deepEqual(
+        links
+          .slice(pages.length)
+          .map(([, , url]) => url)
+          .sort(),
+        others.map((version) => `${site}/${version.name}/llms.txt`).sort(),
+      );
+    }
+  });
+
+  it("has in the llms-full.txt of a version all of its pages, in their order", async () => {
+    for (const { name, pages } of versions) {
+      const texts = await Promise.all(pages.map(({ route }) => markdown(`${route}.md`)));
+      assert.equal(await plain(`/${name}/llms-full.txt`), texts.join("\n"), name);
+    }
+  });
+
+  it("has at the root those of the latest release", async () => {
+    for (const file of ["llms.txt", "llms-full.txt"])
+      assert.equal(await plain(`/${file}`), await plain(`/${latest}/${file}`));
+  });
+});
+
+describe("the MCP endpoint", () => {
+  let clients = 0;
+
+  /** A client at an address of its own, since the endpoint counts what each one asks. */
+  async function connect(mode: "auto" | "legacy" = "auto"): Promise<Client> {
+    clients += 1;
+    const client = new Client(
+      { name: "test", version: "1.0.0" },
+      { versionNegotiation: { mode } },
+    );
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL("/api/mcp", address), {
+        requestInit: { headers: { "x-forwarded-for": `192.0.2.${clients}` } },
+      }),
+    );
+    return client;
+  }
+
+  async function call(client: Client, name: string, given: Record<string, unknown>) {
+    const { content, isError = false } = await client.callTool({
+      name,
+      arguments: given,
+    });
+    const [first] = content as { type: string; text: string }[];
+    assert.equal(first.type, "text");
+    return { text: first.text, isError };
+  }
+
+  /** The versions of the pages that a text names by their paths. */
+  const named = (text: string) =>
+    new Set([...text.matchAll(/`\/([^/`#]+)/g)].map(([, version]) => version));
+
+  it("offers three tools that only read, to clients of either protocol", async () => {
+    for (const mode of ["auto", "legacy"] as const) {
+      const client = await connect(mode);
+      const { tools } = await client.listTools();
+      assert.deepEqual(tools.map(({ name }) => name).sort(), [
+        "get_page",
+        "list_pages",
+        "search",
+      ]);
+      for (const { name, annotations, inputSchema } of tools) {
+        assert.equal(annotations?.readOnlyHint, true, name);
+        const { version } = inputSchema.properties as Record<string, { enum: string[] }>;
+        assert.deepEqual(
+          version.enum.toSorted(),
+          versions.map(({ name }) => name).sort(),
+        );
+        assert.ok(!inputSchema.required?.includes("version"), name);
+      }
+      await client.close();
+    }
+  });
+
+  it("searches the latest release, and another version where it is asked to", async () => {
+    const client = await connect();
+    const { text } = await call(client, "search", { query: "sync" });
+    assert.deepEqual([...named(text)], [latest]);
+
+    const flag = { query: "--postgres-url" };
+    const none = await call(client, "search", flag);
+    assert.match(none.text, new RegExp(`^No page of ${latest} has every word`));
+    const found = await call(client, "search", { ...flag, version: "next" });
+    assert.deepEqual([...named(found.text)], ["next"]);
+    assert.match(found.text, /^- `\/next\/configuration`: Configuration$/m);
+    for (const line of found.text.split("\n")) assert.ok(line.length < 400, line);
+    await client.close();
+  });
+
+  it("reads a page of the latest release, and of another version by its path or the parameter", async () => {
+    const client = await connect();
+    const changelog = async (version: string) =>
+      (await fetch(`${address}/${version}/changelog.md`)).text();
+    for (const [given, version] of [
+      [{ path: "changelog" }, latest],
+      [{ path: "/v0.1/changelog" }, "v0.1"],
+      [{ path: "changelog", version: "v0.1" }, "v0.1"],
+      [{ path: `/${latest}/changelog`, version: "v0.1" }, "v0.1"],
+      [{ path: `${site}/v0.1/changelog.md` }, "v0.1"],
+      [{ path: `${site}/v0.1/changelog.md?raw=1` }, "v0.1"],
+    ] as const) {
+      const { text, isError } = await call(client, "get_page", given);
+      assert.equal(isError, false);
+      assert.equal(text, await changelog(version), JSON.stringify(given));
+    }
+    await client.close();
+  });
+
+  it("reads the part of a page that a search leads to", async () => {
+    const client = await connect();
+    const path = "/next/configuration#storage-backends";
+    const { text } = await call(client, "get_page", { path });
+    assert.match(
+      text,
+      /^---\nurl: ".*\/next\/configuration"\nversion: "next, unreleased"\n/,
+    );
+    assert.match(text, /\n---\n\n## Storage backends\n/);
+    assert.equal(text.match(/^## /gm)?.length, 1);
+    await client.close();
+  });
+
+  it("keeps every answer to what a client takes, and says where the rest is", async () => {
+    const long = pages.filter(({ body }) => body && body.length > LIMIT);
+    assert.ok(long.length > 0);
+    const client = await connect();
+    for (const { route } of long) {
+      const { text } = await call(client, "get_page", { path: route });
+      assert.ok(text.length < LIMIT + 1000, `${route}: ${text.length}`);
+      const [part] = /(?<=`)\/[^`]*#[^`]+(?=`\n)/.exec(text) ?? [];
+      assert.ok(part?.startsWith(`${route}#`), route);
+      assert.equal((await call(client, "get_page", { path: part })).isError, false, part);
+    }
+    await client.close();
+  });
+
+  it("lists the pages of a version as its llms.txt does", async () => {
+    const client = await connect();
+    for (const given of [{}, { version: "next" }]) {
+      const { text } = await call(client, "list_pages", given);
+      const { version = latest } = given as { version?: string };
+      assert.equal(text, await (await fetch(`${address}/${version}/llms.txt`)).text());
+    }
+    await client.close();
+  });
+
+  it("says what is wrong with a page or a version that is not there", async () => {
+    const client = await connect();
+    for (const [given, reason] of [
+      [{ path: "/next/no-such-page" }, /no page at "\/next\/no-such-page"/],
+      [{ path: `/${latest}#no-such-part` }, /has no heading "#no-such-part"/],
+      [{ path: "changelog", version: "v9.9" }, /version/],
+    ] as const) {
+      const { text, isError } = await call(client, "get_page", given);
+      assert.equal(isError, true);
+      assert.match(text, reason);
+    }
+    await client.close();
+  });
+
+  it("refuses an address that asks too much, by the messages it sends, and no other", async () => {
+    const list = { jsonrpc: "2.0", id: 1, method: "tools/list" };
+    const post = (from: string, body: unknown) =>
+      fetch(`${address}/api/mcp`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+          "x-forwarded-for": from,
+        },
+        body: JSON.stringify(body),
+      });
+    const batch = Array.from({ length: 100 }, (_, id) => ({ ...list, id }));
+    assert.equal((await post("198.51.100.1", batch)).status, 200);
+    for (let sent = batch.length; sent < 120; sent += 1)
+      assert.equal((await post("198.51.100.1", list)).status, 200);
+
+    const refused = await post("198.51.100.1", list);
+    assert.equal(refused.status, 429);
+    const wait = Number(refused.headers.get("retry-after"));
+    assert.ok(wait > 0 && wait <= 60, `${wait} seconds`);
+    assert.match((await refused.json()).error.message, /^Too many requests\./);
+    assert.equal((await post("198.51.100.2", list)).status, 200);
+  });
+
+  it("takes messages alone: no stream is opened, and nothing deleted", async () => {
+    for (const method of ["GET", "DELETE", "PUT"])
+      assert.equal((await fetch(`${address}/api/mcp`, { method })).status, 405, method);
   });
 });
 
