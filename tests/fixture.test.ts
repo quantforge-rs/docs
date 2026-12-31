@@ -17,10 +17,10 @@ function read(directory: string): Record<string, string> {
   );
 }
 
-describe("the fixture the site is built from", () => {
+describe("the fixture that the gate adds to the site", () => {
   it("is the bundle of fixtures/quantforge, which `pnpm fixture` writes", async () => {
-    const repo = repository([read(join(fixtures, "quantforge"))]);
-    const { files } = await buildBundle(repo, "main");
+    const repo = repository([read(join(fixtures, "quantforge"))], "v0.0.1");
+    const { files } = await buildBundle(repo, "v0.0.1");
     const bundle = join(fixtures, "bundle");
     if (process.env.WRITE_FIXTURE) {
       rmSync(bundle, { recursive: true, force: true });

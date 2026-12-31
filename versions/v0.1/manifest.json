@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "exporter": 2,
+  "repository": "https://github.com/quantforge-rs/quantforge",
+  "ref": "v0.1.0",
+  "commit": "98fd96d66b2adc54a3e0514fab2c173e35619757",
+  "version": "v0.1",
+  "files": {
+    "cli.json": "77d55655ccab08143723ea60e1fc85a2578017eb6039ea8693b111bf64050746",
+    "nav.json": "3ec9feb2d57efdc14f547c14565092e8d063514907b2306f7738f6b8f963f7c1",
+    "pages/changelog.md": "18b6841fc5872e4ac994d412e3d105fd127fea20809b4efdcae4b6ed1e364165",
+    "pages/contributing.md": "c2912adf07787af23edb39273ecd019741abad0c87c2d4d0f662292d69f4c79c",
+    "pages/guide/determinism-contract.md": "c7000b297dc9f9505bf4b98d5d1d2d693b5ebf31a404e8f72c35ff97a808f99d",
+    "pages/guide/docker.md": "c4225886c5bf0603ed44b000df1aa6497c7fb67c6dd018547706003be7f75043",
+    "pages/guide/install.md": "f3928714610471065fa5b2978f868db44f89325395fbc4bfdee3a96e235d48a6",
+    "pages/guide/local-development.md": "b38bf9ea2b806f7711b509491fbb955646632c8770c78077e7f66e79fcc56bbb",
+    "pages/guide/quickstart.md": "9a07a8ca208a1ab0f8ddca4c0ee5fd9d5ad671e212b2a33cf1f008dd63bbeccd",
+    "pages/index.md": "0f377583a699af16bfad25c306545f908fd0d02d24df571c9a6208199fcfaa97",
+    "pages/security.md": "59d161fee36c30336e3678ea7984944a7010d325e8fb49a29a66ab3ec2b19a95"
+  }
+}

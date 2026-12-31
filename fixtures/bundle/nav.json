@@ -1,24 +1,40 @@
 {
   "sections": [
     {
-      "title": "Sample pages",
+      "title": "Get started",
       "pages": [
         {
-          "title": "Sample pages",
-          "audience": "contributors",
-          "route": "/next",
+          "title": "QuantForge",
+          "audience": "users",
+          "route": "/v0.0",
           "file": "pages/index.md"
-        },
+        }
+      ]
+    },
+    {
+      "title": "CLI reference",
+      "pages": [
+        {
+          "title": "CLI reference",
+          "audience": "users",
+          "route": "/v0.0/cli",
+          "file": "cli.json"
+        }
+      ]
+    },
+    {
+      "title": "More",
+      "pages": [
         {
           "title": "Code blocks",
-          "audience": "contributors",
-          "route": "/next/code-blocks",
+          "audience": "users",
+          "route": "/v0.0/code-blocks",
           "file": "pages/code-blocks.md"
         },
         {
           "title": "Tables",
-          "audience": "contributors",
-          "route": "/next/tables",
+          "audience": "users",
+          "route": "/v0.0/tables",
           "file": "pages/tables.md"
         }
       ]

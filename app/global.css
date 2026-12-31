@@ -47,6 +47,13 @@
     line-height: 1.3;
     letter-spacing: -0.01em;
   }
+  /* Clear of the bars at the top, of which `/next` has one more. */
+  .prose :is(h1, h2, h3, h4, h5, h6) {
+    scroll-margin-top: calc(7rem + var(--fd-banner-height, 0px));
+  }
+  .prose code {
+    box-decoration-break: clone;
+  }
   .prose blockquote {
     font-style: normal;
     quotes: none;

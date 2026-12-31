@@ -1,7 +1,16 @@
 {
-  "kind": "none",
-  "source": null,
-  "commit": null,
-  "updated": null,
-  "commands": []
+  "kind": "help",
+  "source": "tests/snapshots",
+  "commit": "69bad69ba8a4e61fb80377189439207386d27db6",
+  "updated": "2026-01-01T00:00:00Z",
+  "commands": [
+    {
+      "path": "quantforge",
+      "help": "A sample of a command line that only its help describes\n\nUsage: quantforge [OPTIONS] <COMMAND>\n\nCommands:\n  data  Read and write <candles>\n  help  Print this message or the help of the given subcommand(s)\n\nOptions:\n      --db <DB>  SQLite database path [env: QF_DB=] [default: data/market.sqlite]\n  -h, --help     Print help\n"
+    },
+    {
+      "path": "quantforge data sync",
+      "help": "Sync candles from the exchange into `SQLite`\n\nUsage: quantforge data sync [OPTIONS] --symbol <SYMBOL>\n\nOptions:\n      --symbol <SYMBOL>      Trading pair, such as BTCUSDT\n      --interval <INTERVAL>  Candle interval [default: 1m]\n  -h, --help                 Print help\n"
+    }
+  ]
 }

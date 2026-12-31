@@ -38,9 +38,18 @@ pnpm dev     # http://localhost:3000
 pnpm gate    # formatting, lint, types, tests, build, and tests of what was built
 ```
 
-Until bundles are rendered as versions, the site shows three sample pages at
-`/next`. They are the bundle in `fixtures/bundle`, exported from the Markdown in
-`fixtures/quantforge`. Change that Markdown, run `pnpm fixture`, and commit both.
+The site is built from `content/`, which `pnpm content` writes and both `pnpm dev`
+and `pnpm build` run first. It has a folder for each version:
+
+- **The releases** are the bundles in `versions/`, committed as they were exported.
+  A new one is `pnpm snapshot --ref v0.3.0 --out versions/v0.3`.
+- **`next`** is exported from `quantforge`'s `main` each time, so this step needs
+  the network. [ADR 0003](docs/adr/0003-site-content.md) has the reasons.
+
+The gate adds a version `v0.0`, whose pages hold one of everything that a page can
+hold. `WITH_FIXTURE=1 pnpm dev` shows it. It is the bundle in `fixtures/bundle`,
+exported from `fixtures/quantforge`: change the files there, run `pnpm fixture`, and
+commit both.
 
 `pnpm gate` is what CI runs, and a pull request has to pass it.
 Vercel builds a preview of each one, and production from `main`.

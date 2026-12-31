@@ -1,18 +1,18 @@
 ---
-title: "Sample pages"
-description: "These three pages are a fixture, not documentation. They hold one of everything that a page of the docs can hold, so that a change to the site shows here first."
+title: "QuantForge"
+description: "These pages are a fixture, not documentation. They hold one of everything that a page of the docs can hold, so that a change to the site shows here first. The others are code blocks and tables."
 source: "README.md"
-commit: "4bd389bf56dc217486661c7f0736d59d137d618c"
+commit: "69bad69ba8a4e61fb80377189439207386d27db6"
 updated: "2026-01-01T00:00:00Z"
 ---
 
-# Sample pages
+# QuantForge
 
-These three pages are a fixture, not documentation. They hold one of everything that a page of the docs can hold, so that a change to the site shows here first. The other two are [code blocks](/next/code-blocks) and [tables](/next/tables).
+These pages are a fixture, not documentation. They hold one of everything that a page of the docs can hold, so that a change to the site shows here first. The others are [code blocks](/v0.0/code-blocks) and [tables](/v0.0/tables).
 
 ## Text
 
-A paragraph has **strong** and _emphasized_ words, ~~struck~~ ones, `inline code`, a [link to a heading](/next/tables#wide) and a bare link, https://quantforge.rs. Braces such as {this} are text, and so is a placeholder like `<REMOTE>` or \<REMOTE>.
+A paragraph has **strong** and _emphasized_ words, ~~struck~~ ones, `inline code`, a [link to a heading](/v0.0/tables#wide) and a bare link, https://quantforge.rs. Braces such as {this} are text, and so is a placeholder like `<REMOTE>` or \<REMOTE>.
 
 > A quote stands apart from the text around it.
 

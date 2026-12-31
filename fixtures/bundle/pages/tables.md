@@ -2,7 +2,7 @@
 title: "Tables"
 description: "A table that fits is as wide as the text. One that does not scrolls inside its frame."
 source: "docs/tables.md"
-commit: "4bd389bf56dc217486661c7f0736d59d137d618c"
+commit: "69bad69ba8a4e61fb80377189439207386d27db6"
 updated: "2026-01-01T00:00:00Z"
 ---
 

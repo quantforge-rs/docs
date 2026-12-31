@@ -1,0 +1,8 @@
+Sync candles from the exchange into `SQLite`
+
+Usage: quantforge data sync [OPTIONS] --symbol <SYMBOL>
+
+Options:
+      --symbol <SYMBOL>      Trading pair, such as BTCUSDT
+      --interval <INTERVAL>  Candle interval [default: 1m]
+  -h, --help                 Print help
