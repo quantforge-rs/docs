@@ -186,6 +186,45 @@ describe("the built site", () => {
     }
   });
 
+  it("leads from /latest to the same address in the latest release", async () => {
+    for (const path of [
+      "",
+      "/changelog",
+      "/changelog?from=a-link",
+      "/changelog.md",
+      "/llms.txt",
+      "/guide/quickstart",
+    ])
+      assert.equal(await redirect(`/latest${path}`), `/${latest}${path}`);
+    assert.equal((await fetch(`${address}/latest/no-such-page`)).status, 404);
+  });
+
+  it("says where / leads, and on no other page, what each version is", async () => {
+    const { first } = versions.find(({ name }) => name === latest) as Version;
+    for (const { route } of pages) {
+      const [list] =
+        /<nav aria-label="Versions">.*?<\/nav>/s.exec(await html(route)) ?? [];
+      if (route !== first) {
+        assert.equal(list, undefined, route);
+        continue;
+      }
+      const said = [...(list ?? "").matchAll(/<a [^>]*?href="([^"]*)".*?<\/a>/gs)].map(
+        ([line, href]) => [href, text(line)],
+      );
+      const expected = versions.map(({ name, first }) => {
+        if (name === "next")
+          return [first, "nextUnreleasedWhat is on main, newer than any release."];
+        if (name === latest)
+          return [first, `${name}Latest releaseWhat cargo install quantforge gives.`];
+        return [
+          first,
+          `${name}Earlier releaseFor an installation that has not been updated.`,
+        ];
+      });
+      assert.deepEqual(said.sort(), expected.sort());
+    }
+  });
+
   it("says over every page of next, and over no other, that it is unreleased", async () => {
     for (const { route, version } of pages) {
       const before = (await html(route)).split("<article")[0];
@@ -620,6 +659,8 @@ describe("the MCP endpoint", () => {
       [{ path: `/${latest}/changelog`, version: "v0.1" }, "v0.1"],
       [{ path: `${site}/v0.1/changelog.md` }, "v0.1"],
       [{ path: `${site}/v0.1/changelog.md?raw=1` }, "v0.1"],
+      [{ path: `${site}/latest/changelog` }, latest],
+      [{ path: "/latest/changelog", version: "v0.1" }, "v0.1"],
     ] as const) {
       const { text, isError } = await call(client, "get_page", given);
       assert.equal(isError, false);

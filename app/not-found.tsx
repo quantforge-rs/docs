@@ -1,9 +1,8 @@
 import { HomeLayout } from "fumadocs-ui/layouts/home";
 import { FullSearchTrigger } from "fumadocs-ui/layouts/shared/slots/search-trigger";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Versions } from "@/components/versions";
 import { layout } from "@/lib/layout";
-import { versions } from "@/lib/source";
 
 export const metadata: Metadata = { title: "Page not found" };
 
@@ -20,21 +19,7 @@ export default function NotFound() {
           </p>
         </div>
         <FullSearchTrigger className="p-2.5" />
-        <nav aria-label="Versions">
-          <ul className="divide-y rounded-lg border bg-fd-card">
-            {versions.map(({ name, description, url }) => (
-              <li key={name}>
-                <Link
-                  href={url}
-                  className="flex items-baseline justify-between gap-4 px-4 py-3 text-sm hover:bg-fd-accent"
-                >
-                  <span className="font-mono font-medium">{name}</span>
-                  <span className="text-fd-muted-foreground">{description}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <Versions />
       </div>
     </HomeLayout>
   );
