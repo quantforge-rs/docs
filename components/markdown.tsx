@@ -20,6 +20,8 @@ function Box(props: ComponentProps<"input">) {
 /** How the elements of a page's Markdown are rendered. */
 export const components: MDXComponents = {
   ...defaultComponents,
+  // from its own address, where the optimizer of Next.js would refuse it
+  img: "img",
   input: Box,
   table: Table,
 };

@@ -88,6 +88,13 @@ describe("the built site", () => {
     assert.match(page, /or &lt;REMOTE&gt;\./);
   });
 
+  it("shows an image from its own address", async () => {
+    const page = await html("/next");
+    assert.deepEqual(page.match(/<img [^>]*>/g), [
+      '<img src="https://quantforge.rs/apple-icon.png" alt="The mark of QuantForge"/>',
+    ]);
+  });
+
   it("names the language of every block of code, and colors it with the brand", async () => {
     const page = await html("/next/code-blocks");
     const languages = [...page.matchAll(/<figcaption[^>]*>([^<]*)</g)];

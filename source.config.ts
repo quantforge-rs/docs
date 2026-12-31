@@ -58,10 +58,12 @@ function fences() {
 }
 
 // A page is plain Markdown (BUNDLE.md), so what Fumadocs reads into one beyond that is off:
-// a heading's `[#id]`, the tabs of a fence, and the package managers of an `npm` one.
+// a heading's `[#id]`, the tabs of a fence, and the package managers of an `npm` one. So is
+// the measuring of images: each is at an address elsewhere, and a build does not wait on it.
 export default defineConfig({
   mdxOptions: {
     remarkHeadingOptions: { customId: false },
+    remarkImageOptions: false,
     remarkCodeTabOptions: false,
     remarkNpmOptions: false,
     remarkPlugins: [fences],

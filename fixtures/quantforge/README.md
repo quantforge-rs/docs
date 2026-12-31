@@ -24,6 +24,10 @@ Tasks have boxes:
 - [x] A task that is done
 - [ ] A task that is not
 
+An image comes from where it is kept:
+
+![The mark of QuantForge](https://quantforge.rs/apple-icon.png)
+
 ### A heading with `code` in it
 
 Its anchor is the one GitHub gives it.

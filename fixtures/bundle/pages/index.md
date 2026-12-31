@@ -2,7 +2,7 @@
 title: "Sample pages"
 description: "These three pages are a fixture, not documentation. They hold one of everything that a page of the docs can hold, so that a change to the site shows here first."
 source: "README.md"
-commit: "bff69d8c84448926b0573af46a0dcd1837b52d9e"
+commit: "4bd389bf56dc217486661c7f0736d59d137d618c"
 updated: "2026-01-01T00:00:00Z"
 ---
 
@@ -31,6 +31,10 @@ Tasks have boxes:
 
 - [x] A task that is done
 - [ ] A task that is not
+
+An image comes from where it is kept:
+
+![The mark of QuantForge](https://quantforge.rs/apple-icon.png)
 
 ### A heading with `code` in it
 

@@ -3,13 +3,13 @@
   "exporter": 2,
   "repository": "https://github.com/quantforge-rs/quantforge",
   "ref": "main",
-  "commit": "bff69d8c84448926b0573af46a0dcd1837b52d9e",
+  "commit": "4bd389bf56dc217486661c7f0736d59d137d618c",
   "version": "next",
   "files": {
     "cli.json": "77d55655ccab08143723ea60e1fc85a2578017eb6039ea8693b111bf64050746",
     "nav.json": "2fc87ff4e0a02f4d8fd7a3924ffeda388453149451478a97d6e9e22f0ef31dfb",
-    "pages/code-blocks.md": "52081c488d74232dbae9d8d722ed03b9e1a9374b3f77260ce43f5fbca12c9c6f",
-    "pages/index.md": "831227e78ed35147b8ec8d7ed8999544adde1ded73ffb8590ee69278ef662149",
-    "pages/tables.md": "43984ea416a0d357eeedffc441c6e4c2a2c03304b4796b9d5b54b3e565a85b35"
+    "pages/code-blocks.md": "9277212b463785395111143ad4f1612b163e2642e695f1b542b630ccd4a9974b",
+    "pages/index.md": "82eb3e0d3f8287f3ba788f2213e98e6a1c7b261efeb60481d63d923cd6811601",
+    "pages/tables.md": "bbe9b310fbc51f9ca14b00c54d6466efc455538eac270433542d8f24d8881bfc"
   }
 }
