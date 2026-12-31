@@ -41,8 +41,9 @@ latest release, unless it asks for another version. These addresses work once th
 site is open.
 
 **The MCP server** at `https://docs.quantforge.rs/api/mcp` searches the pages and
-reads them. It needs no key and changes nothing, and one IP address has 120 messages
-a minute. To add it to Claude Code, or to Codex:
+reads them. It needs no key and changes nothing. One IP address can send at least 120
+messages a minute, and may be told to wait beyond that. To add it to Claude Code, or to
+Codex:
 
 ```bash
 claude mcp add --transport http quantforge-docs https://docs.quantforge.rs/api/mcp

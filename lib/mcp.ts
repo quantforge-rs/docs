@@ -89,7 +89,7 @@ export function createServer(): McpServer {
     async ({ path, version: asked }) => {
       const [address, anchor] = path.split("#");
       const slugs = address
-        .replace(/^https?:\/\/[^/]*|\?.*$|\.md$/g, "")
+        .replace(/^https?:\/\/[^/]*|(\.md)?(\?.*)?$/g, "")
         .split("/")
         .filter((slug) => slug !== "");
       const named = names.includes(slugs[0]) ? slugs.shift() : undefined;

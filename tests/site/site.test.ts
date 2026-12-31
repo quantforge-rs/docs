@@ -422,7 +422,6 @@ describe("what a tool reads", () => {
   async function markdown(route: string, accept?: string): Promise<string> {
     const { type, response } = await read(route, accept);
     assert.equal(type, "text/markdown; charset=utf-8", route);
-    assert.match(response.headers.get("vary") ?? "", /\bAccept\b/, route);
     return response.text();
   }
 
@@ -600,6 +599,7 @@ describe("the MCP endpoint", () => {
       [{ path: "changelog", version: "v0.1" }, "v0.1"],
       [{ path: `/${latest}/changelog`, version: "v0.1" }, "v0.1"],
       [{ path: `${site}/v0.1/changelog.md` }, "v0.1"],
+      [{ path: `${site}/v0.1/changelog.md?raw=1` }, "v0.1"],
     ] as const) {
       const { text, isError } = await call(client, "get_page", given);
       assert.equal(isError, false);

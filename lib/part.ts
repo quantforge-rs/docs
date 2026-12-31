@@ -1,13 +1,19 @@
 import { readSource } from "../exporter/markdown.ts";
 
-/** The most characters of a page that one answer holds, which are some 10,000 tokens. */
+/** The most characters that an answer has of a page, which are some 10,000 tokens. */
 export const LIMIT = 40_000;
+
+/** The lines of a text that have room, or of a first line that has none, its start. */
+function cut(text: string, room: number): string {
+  if (text.length <= room) return text;
+  return text.slice(0, text.lastIndexOf("\n", room - 1) + 1) || text.slice(0, room);
+}
 
 /**
  * The part of a page's Markdown under the heading with `anchor`, or without one the whole
  * page. Of a text longer than an answer may be, it is what comes before the first heading in
- * it, and a list of those headings with the path that reads each. There is none where no
- * heading has the anchor.
+ * it, and a list of those headings with the path that reads each, both cut to what an answer
+ * may have. There is none where no heading has the anchor.
  */
 export function part(markdown: string, route: string, anchor = ""): string | undefined {
   const { text: page, headings: all } = readSource(route, markdown);
@@ -23,15 +29,27 @@ export function part(markdown: string, route: string, anchor = ""): string | und
   const end = next === -1 ? page.length : after[next].start;
   if (end - start <= LIMIT) return page.slice(start, end);
 
-  const first = page.slice(start, within[0]?.start ?? end);
-  if (first.length > LIMIT) {
-    const cut =
-      first.slice(0, first.lastIndexOf("\n", LIMIT) + 1) || first.slice(0, LIMIT);
-    return `${cut}\n[Cut after ${cut.length} of ${end - start} characters. The page's address with \`.md\` has all of it.]\n`;
+  // of an answer, the list has half at most, and the start what that and the notes leave
+  const parts = within
+    .map(
+      ({ depth, text, anchor }) =>
+        `${"  ".repeat(Math.max(0, depth - 2))}- ${text}: \`${route}#${anchor}\`\n`,
+    )
+    .join("");
+  const list = cut(parts, LIMIT / 2);
+  const before = page.slice(start, within[0]?.start ?? end);
+  const first = cut(before, LIMIT - list.length - 500);
+
+  const whole = "The page's address with `.md` has all of it.";
+  let answer = first;
+  if (first !== before) {
+    answer += `\n[Cut after ${first.length} of ${before.length} characters. ${whole}]\n`;
+    if (list) answer += "\n";
   }
-  const list = within.map(
-    ({ depth, text, anchor }) =>
-      `${"  ".repeat(Math.max(0, depth - 2))}- ${text}: \`${route}#${anchor}\``,
-  );
-  return `${first}[${end - start - first.length} more characters are in these parts, each read by its path.]\n\n${list.join("\n")}\n`;
+  if (list) {
+    const more = end - start - before.length;
+    answer += `[${more} more characters are in these parts, each read by its path.]\n\n${list}`;
+  }
+  if (list !== parts) answer += `\n[More parts follow. ${whole}]\n`;
+  return answer;
 }

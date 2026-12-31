@@ -15,11 +15,6 @@ const config: NextConfig = {
         missing: [{ type: "host", value: siteUrl.host.replaceAll(".", "\\.") }],
         headers: [{ key: "X-Robots-Tag", value: "noindex" }],
       },
-      // a page is HTML or Markdown, by what the request accepts (proxy.ts)
-      {
-        source: "/:version(next|v\\d+\\.\\d+)/:page*",
-        headers: [{ key: "Vary", value: "Accept" }],
-      },
       // the headers of quantforge.rs, on every path
       {
         source: "/:path*",

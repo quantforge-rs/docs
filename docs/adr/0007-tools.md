@@ -33,8 +33,9 @@ of all of them, `next` included. Nobody can install what `next` describes.
    tokens, from where Claude Code warns of an answer's size; it takes 25,000. Of a
    longer page `get_page` gives the start and the paths of its parts, and an anchor
    reads one part.
-6. **One IP address has 120 messages a minute.** A batch counts as the messages in
-   it. The count is in the memory of a server instance, as on `quantforge.rs`.
+6. **A server instance takes 120 messages a minute from one IP address.** A batch
+   counts as the messages in it. The count is in the instance's memory, as on
+   `quantforge.rs`.
 7. **None of this is for a search engine.** Every one of these texts is `noindex`,
    those of the latest release too, since its pages are what
    [ADR 0005](0005-search.md) has indexed.
@@ -59,8 +60,13 @@ of all of them, `next` included. Nobody can install what `next` describes.
 
 ## Consequences
 
-- The limit stops a burst from one address, and not an attack from many. Vercel runs
-  several instances, and each has its own count.
+- The limit holds back a client that does not stop, and not an attack from many
+  addresses. Vercel runs as many instances as it needs, each with its own count: a
+  preview refused the last 27 of 140 messages sent one at a time, and answered all of
+  160 sent ten at a time.
+- Vercel replaces the header `Vary` of an answer, so none says that a page's address
+  has two forms. It also has each answer checked again before it is reused
+  (`max-age=0, must-revalidate`), so no cache gives one form for the other.
 - People behind one address share its limit, and so do the users of a service that
   calls from its own servers.
 - A search has to match every word, as on the site, so an agent is told to use few.
