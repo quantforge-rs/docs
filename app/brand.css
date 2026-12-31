@@ -1,0 +1,113 @@
+/* The brand of quantforge.rs: the custom properties of `:root` and `.dark` in
+   `app/globals.css` of quantforge-rs/website, as of its commit
+   c9f1781813ab9ec107c7be2789397742fd8dae3d. Change a value there first, then copy the two
+   blocks again and name the new commit. What this site alone needs is in global.css. */
+
+:root {
+  --graphite-950: #0e0f11;
+  --graphite-900: #15171a;
+  --graphite-850: #1b1e22;
+  --graphite-800: #23272c;
+  --graphite-700: #30353c;
+  --graphite-600: #474e57;
+  --graphite-500: #69717b;
+  --graphite-400: #8e959e;
+  --graphite-300: #b3b9c0;
+  --graphite-200: #d6dadf;
+  --graphite-100: #eceef0;
+  --graphite-50: #f7f7f8;
+  --copper-400: #e8874d;
+  --copper-500: #d9702f;
+  --copper-600: #ad521d;
+  --copper-700: #8a4118;
+
+  --background: var(--graphite-50);
+  --foreground: var(--graphite-900);
+  --card: #ffffff;
+  --card-foreground: var(--graphite-900);
+  --popover: #ffffff;
+  --popover-foreground: var(--graphite-900);
+  --primary: var(--copper-600);
+  --primary-foreground: #ffffff;
+  --secondary: var(--graphite-100);
+  --secondary-foreground: var(--graphite-900);
+  --muted: var(--graphite-100);
+  --muted-foreground: var(--graphite-600);
+  --accent: var(--graphite-100);
+  --accent-foreground: var(--graphite-900);
+  --destructive: #c93a32;
+  --border: var(--graphite-200);
+  --input: var(--graphite-200);
+  --ring: var(--copper-600);
+  --brand: var(--copper-500);
+  --up: #1f8a63;
+  --down: #c93a32;
+  --chart-1: var(--copper-500);
+  --chart-2: var(--graphite-600);
+  --chart-3: var(--up);
+  --chart-4: var(--down);
+  --chart-5: var(--graphite-400);
+  --radius: 0.625rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: var(--graphite-900);
+  --sidebar-primary: var(--copper-600);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--graphite-100);
+  --sidebar-accent-foreground: var(--graphite-900);
+  --sidebar-border: var(--graphite-200);
+  --sidebar-ring: var(--copper-600);
+
+  --primary-hover: var(--copper-700);
+  --primary-text: var(--copper-700);
+  --code: #ffffff;
+  --code-foreground: var(--graphite-900);
+  --code-muted: var(--graphite-600);
+  --code-accent: var(--copper-700);
+  --grid-line: var(--graphite-200);
+  --header-height: 4rem;
+}
+
+.dark {
+  --background: var(--graphite-900);
+  --foreground: var(--graphite-100);
+  --card: var(--graphite-850);
+  --card-foreground: var(--graphite-100);
+  --popover: var(--graphite-850);
+  --popover-foreground: var(--graphite-100);
+  --primary: var(--copper-400);
+  --primary-foreground: var(--graphite-950);
+  --secondary: var(--graphite-800);
+  --secondary-foreground: var(--graphite-100);
+  --muted: var(--graphite-800);
+  --muted-foreground: var(--graphite-400);
+  --accent: var(--graphite-800);
+  --accent-foreground: var(--graphite-100);
+  --destructive: #e5584f;
+  --border: var(--graphite-700);
+  --input: var(--graphite-700);
+  --ring: var(--copper-400);
+  --brand: var(--copper-400);
+  --up: #3db58a;
+  --down: #e5584f;
+  --chart-1: var(--copper-400);
+  --chart-2: var(--graphite-300);
+  --chart-3: var(--up);
+  --chart-4: var(--down);
+  --chart-5: var(--graphite-500);
+  --sidebar: var(--graphite-850);
+  --sidebar-foreground: var(--graphite-100);
+  --sidebar-primary: var(--copper-400);
+  --sidebar-primary-foreground: var(--graphite-950);
+  --sidebar-accent: var(--graphite-800);
+  --sidebar-accent-foreground: var(--graphite-100);
+  --sidebar-border: var(--graphite-700);
+  --sidebar-ring: var(--copper-400);
+
+  --primary-hover: var(--copper-500);
+  --primary-text: var(--copper-400);
+  --code: var(--graphite-950);
+  --code-foreground: var(--graphite-100);
+  --code-muted: var(--graphite-400);
+  --code-accent: var(--copper-400);
+  --grid-line: var(--graphite-800);
+}

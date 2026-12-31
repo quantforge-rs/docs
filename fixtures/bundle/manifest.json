@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "exporter": 2,
+  "repository": "https://github.com/quantforge-rs/quantforge",
+  "ref": "main",
+  "commit": "bff69d8c84448926b0573af46a0dcd1837b52d9e",
+  "version": "next",
+  "files": {
+    "cli.json": "77d55655ccab08143723ea60e1fc85a2578017eb6039ea8693b111bf64050746",
+    "nav.json": "2fc87ff4e0a02f4d8fd7a3924ffeda388453149451478a97d6e9e22f0ef31dfb",
+    "pages/code-blocks.md": "52081c488d74232dbae9d8d722ed03b9e1a9374b3f77260ce43f5fbca12c9c6f",
+    "pages/index.md": "831227e78ed35147b8ec8d7ed8999544adde1ded73ffb8590ee69278ef662149",
+    "pages/tables.md": "43984ea416a0d357eeedffc441c6e4c2a2c03304b4796b9d5b54b3e565a85b35"
+  }
+}

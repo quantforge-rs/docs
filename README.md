@@ -35,10 +35,15 @@ names.
 corepack enable
 pnpm install
 pnpm dev     # http://localhost:3000
-pnpm gate    # formatting, lint, types, tests and build
+pnpm gate    # formatting, lint, types, tests, build, and tests of what was built
 ```
 
+Until bundles are rendered as versions, the site shows three sample pages at
+`/next`. They are the bundle in `fixtures/bundle`, exported from the Markdown in
+`fixtures/quantforge`. Change that Markdown, run `pnpm fixture`, and commit both.
+
 `pnpm gate` is what CI runs, and a pull request has to pass it.
+Vercel builds a preview of each one, and production from `main`.
 [AGENTS.md](AGENTS.md) has the rules for commits, workflows and decisions, for
 coding agents and people alike.
 
