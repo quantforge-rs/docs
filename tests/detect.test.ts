@@ -19,7 +19,10 @@ const PRODUCT = "repos/quantforge-rs/quantforge";
 
 type Answers = Record<string, unknown>;
 
-/** What stands in for `gh`: it gives the answers of a file beside it, and notes what writes. */
+/**
+ * What stands in for `gh`: it gives the answers of a file beside it, and notes what writes.
+ * Of a list in pages it gives the first alone, unless it is asked for all.
+ */
 const GH = `#!${process.execPath}
 const { readFileSync, writeFileSync } = require("node:fs");
 const file = __dirname + "/github.json";
@@ -35,7 +38,9 @@ if (!(call in github.answers)) {
   console.error("no answer to " + call);
   process.exit(1);
 }
-console.log(JSON.stringify(github.answers[call]));
+const answer = github.answers[call];
+const { pages = [answer] } = answer;
+console.log(JSON.stringify(options.includes("--paginate") && answer.pages ? pages.flat() : pages[0]));
 `;
 
 function detect(task: string, answers: Answers, { files = {}, env = {} } = {}) {
@@ -202,6 +207,16 @@ describe("the detection of a change on main", () => {
 
   it("starts nothing where main is what the site was built with", () => {
     const { status, stdout, writes } = detect("next", built(MAIN));
+    assert.equal(status, 0);
+    assert.match(stdout, /: nothing to do$/m);
+    assert.deepEqual(writes, []);
+  });
+
+  it("finds the published bundle on a later page of the releases", () => {
+    const list = `GET ${DOCS}/releases?per_page=100`;
+    const { [list]: releases, ...answers } = built(MAIN);
+    const pages = [[{ tag_name: "other", assets: [] }], releases];
+    const { status, stdout, writes } = detect("next", { ...answers, [list]: { pages } });
     assert.equal(status, 0);
     assert.match(stdout, /: nothing to do$/m);
     assert.deepEqual(writes, []);
