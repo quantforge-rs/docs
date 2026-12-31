@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { components } from "@/components/markdown";
 import { Provenance } from "@/components/provenance";
-import { source, versions } from "@/lib/source";
+import { cardSize } from "@/lib/site";
+import { latest, source, versions } from "@/lib/source";
 
 type Props = PageProps<"/[version]/[[...slug]]">;
 
@@ -28,8 +29,29 @@ async function find({ params }: Props) {
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { title, description } = (await find(props)).data;
-  return { title, description };
+  const { slugs, url, data } = await find(props);
+  const [version] = slugs;
+  const { title } = data;
+  // a page without a paragraph has none of its own
+  const description =
+    data.description || `${title}, in the documentation of QuantForge ${version}.`;
+  return {
+    title,
+    description,
+    // of the same page in several versions, a search engine is given one (docs/adr/0005)
+    ...(version === latest.name
+      ? { alternates: { canonical: url } }
+      : { robots: { index: false } }),
+    openGraph: {
+      type: "article",
+      siteName: "QuantForge docs",
+      title,
+      description,
+      url,
+      images: { url: `/og${url}.png`, ...cardSize, alt: title },
+    },
+    twitter: { card: "summary_large_image" },
+  };
 }
 
 export default async function Page(props: Props) {

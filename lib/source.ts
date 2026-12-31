@@ -20,10 +20,9 @@ const docs = defineDocs({
 export const source = loader(docs.toFumadocsSource(), { baseUrl: "/" });
 
 /** The versions as the switcher lists them, `next` first, each with its first page. */
-export const versions = getLayoutTabs(source.getPageTree()).map(({ url }) => ({
-  name: url.split("/")[1],
-  url,
-}));
+export const versions = getLayoutTabs(source.getPageTree()).map(
+  ({ url, description }) => ({ name: url.split("/")[1], description, url }),
+);
 
 const release = versions.find(({ name }) => name !== "next");
 if (!release) throw new Error("content/ holds no release: `pnpm content` writes it");
