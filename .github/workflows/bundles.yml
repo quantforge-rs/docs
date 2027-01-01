@@ -6,7 +6,7 @@ name: bundles
 # it when the documentation there changed, and has it build the site again (docs/adr/0006).
 on:
   pull_request:
-    branches: [main]
+    branches: [main, rehearsal/v0.2]
   push:
     branches: [main]
   workflow_dispatch:

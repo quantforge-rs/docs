@@ -11,5 +11,6 @@ reviews:
   fail_commit_status: true
   auto_review:
     enabled: true
+    base_branches: [rehearsal/v0.2]
     # Never pause: a paused review is skipped, and a skipped check passes.
     auto_pause_after_reviewed_commits: 0

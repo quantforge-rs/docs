@@ -2,7 +2,7 @@ name: ci
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, rehearsal/v0.2]
   push:
     branches: [main]
 

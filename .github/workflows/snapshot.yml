@@ -58,7 +58,7 @@ jobs:
 
   # apart from the export, so that no package runs where the token can write
   propose:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/rehearsal/v0.2'
     needs: export
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -80,4 +80,5 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          BASE: rehearsal/v0.2
         run: node exporter/propose.ts exported | tee -a "$GITHUB_STEP_SUMMARY"

@@ -14,7 +14,11 @@ import { FROM, TO } from "./description.ts";
 import { gh } from "./github.ts";
 import { readFiles } from "./read.ts";
 
-const { GITHUB_REPOSITORY: repository = "", GITHUB_SHA: main = "" } = process.env;
+const {
+  GITHUB_REPOSITORY: repository = "",
+  GITHUB_SHA: main = "",
+  BASE: base = "main",
+} = process.env;
 
 const bundle = readFiles(process.argv[2]);
 const { ref, commit, version } = manifestOf(bundle);
@@ -79,14 +83,14 @@ function proposeBranch(): string {
   const [owner] = repository.split("/");
   const query = new URLSearchParams({
     state: "open",
-    base: "main",
+    base,
     head: `${owner}:${branch}`,
   });
   const [open] = github("GET", `pulls?${query}`);
   const body = describe(open?.body ?? "");
   const request = open
     ? github("PATCH", `pulls/${open.number}`, { title, body })
-    : github("POST", "pulls", { title, body, head: branch, base: "main" });
+    : github("POST", "pulls", { title, body, head: branch, base });
   return request.html_url;
 }
 
