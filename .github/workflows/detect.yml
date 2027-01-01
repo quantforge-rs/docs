@@ -6,8 +6,8 @@ name: detect
 # branch than `main`, it opens no pull request, builds nothing and reports to no issue.
 on:
   schedule:
-    # twice an hour, so that a release has its pull request within one: GitHub starts a
-    # scheduled run late when it is busy, and leaves some out
+    # twice an hour, of which GitHub leaves most out: on the first two days a run came every
+    # five to nine hours, so a release is started by hand (README.md)
     - cron: "13,43 * * * *"
   workflow_dispatch:
 

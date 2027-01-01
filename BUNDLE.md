@@ -53,7 +53,7 @@ The archive has the bundle at its top, with its `manifest.json`. The second file
 is a copy of that one, small enough to ask whether there is something new. The
 two are replaced one after the other, so take the manifest of the archive for
 what the archive holds. Its `commit` says how recent the bundle is: it is made
-on every push to `main` of this repository, and within an hour of a change to the
+on every push to `main` of this repository, and some hours after a change to the
 documentation on `quantforge`'s. [ADR 0002](docs/adr/0002-bundle-of-main.md) and
 [ADR 0006](docs/adr/0006-detection.md) have the reasons.
 
