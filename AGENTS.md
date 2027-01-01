@@ -133,7 +133,8 @@ a deployment is promoted ([README](README.md#rolling-back)).
   That calls the deploy hook, the secret `DEPLOY_HOOK`, before it replaces the
   bundle, whose commit is how `detect` knows the last build
   ([ADR 0006](docs/adr/0006-detection.md)). A failure opens an issue. Its schedule says
-  twice an hour, and GitHub runs it every five to nine hours.
+  twice an hour, and GitHub promises no time: on its first two days the runs came five
+  to nine hours apart.
 - What the exporter reads of `quantforge` is listed in `exporter/inputs.ts` too, or
   `detect` does not see it change.
 - `snapshot` takes a release's tag by a dispatch, and opens the pull request that
