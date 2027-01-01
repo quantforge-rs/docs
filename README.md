@@ -33,14 +33,10 @@ pnpm snapshot --ref v0.2.0 --out /tmp/v0.2
 
 The bundle of each release is in `bundles/`, one for a minor version. The workflow
 `snapshot` opens the pull request that adds or replaces one, from the release's
-tag. The workflow `detect` looks for a new release twice an hour and starts it, so
-**a release has its pull request at most one hour later**, unless GitHub holds up
-its schedule. Drafts and pre-releases are passed over. The faster path, for any
-release, is to start `snapshot` by hand:
-
-```bash
-gh workflow run snapshot.yml --repo quantforge-rs/docs --field tag=v0.2.0
-```
+tag. The workflow `detect` looks for a new release and starts it. Drafts and
+pre-releases are passed over. Its schedule says twice an hour, and GitHub leaves most
+of those runs out: on its first two days they came five to nine hours apart. So
+**on a release day, start `snapshot` by hand**, as the [runbook](#runbook) says.
 
 Where `detect` or what it started fails, an issue in this repository says so.
 
@@ -141,6 +137,132 @@ visits, without cookies and without anything that a reader typed
 ([ADR 0009](docs/adr/0009-analytics.md)).
 [AGENTS.md](AGENTS.md) has the rules for commits, workflows and decisions, for
 coding agents and people alike.
+
+## Runbook
+
+A release was rehearsed on 1 January 2027 on GitHub, on a branch without `v0.2`
+([the pull request](https://github.com/quantforge-rs/docs/pull/14)). The times are from
+there, and those of production from the merges before. Every version was rebuilt, one was
+withdrawn and the exporter was changed in copies of this repository. A patch release is
+held by the tests alone. The examples are for `v0.3.0`.
+
+### A release
+
+| Step                                                     | Who              | Took        |
+| -------------------------------------------------------- | ---------------- | ----------- |
+| `detect` finds the release and starts `snapshot`         | the schedule     | 12 s        |
+| `snapshot` exports the tag and opens the pull request    | `detect`, or you | 36 s        |
+| The preview is built                                     | Vercel           | 55 s        |
+| Say what became of each page that is gone                | **you**          |             |
+| Select **Approve workflows to run**, which starts `gate` | **you**, then CI | about 2 min |
+| Read the preview, approve and merge                      | **you**          |             |
+| Production is built                                      | Vercel           | about 1 min |
+
+1. Publish the release in `quantforge`, and start its snapshot:
+
+   ```bash
+   gh workflow run snapshot.yml --repo quantforge-rs/docs --field tag=v0.3.0
+   gh pr list --repo quantforge-rs/docs --head snapshot/v0.3
+   ```
+
+2. The description lists the pages that are gone. Say what became of each, as
+   [above](#how-it-works), before the checks run, or `gate` fails and has to run again.
+3. Select **Approve workflows to run**. GitHub holds the checks back until then, since a
+   workflow opened the pull request.
+4. Open the preview, whose address is in the description. No required check waits for
+   it.
+5. Approve the pull request. CodeRabbit does not review one that a bot opened, so its
+   check is skipped and the approval has to be yours. A commit after it takes it back.
+6. Merge, and look at production a few minutes later:
+
+   ```bash
+   # location: /v0.3, or the first page of v0.3 where it has none at that address
+   curl -sI https://docs.quantforge.rs/ | grep -i '^location:'
+   # ## [0.3.0] - ...
+   curl -sL https://docs.quantforge.rs/v0.3/changelog.md | grep -m 1 '^## '
+   ```
+
+### A patch release
+
+The same steps, with its own tag. `v0.3.1` replaces the pages of `v0.3`, by the same
+branch `snapshot/v0.3`, and `gate` compares it with the version that it replaces. Where
+the pull request of `v0.3.0` is still open, the run brings that one up to date.
+
+`detect` sees only the release that GitHub marks as the latest. A patch of an older minor
+version is always started by hand.
+
+### Recreating a version
+
+Any version can be made again from its tag in under a second, with a clone of `quantforge`
+at `../quantforge` that has the tag. The first command compares every version with its tag
+and writes nothing. The others make one from nothing, and `git status` names no file where
+it came out as it was:
+
+```bash
+pnpm snapshot --verify
+rm -r bundles/v0.2
+pnpm snapshot --ref v0.2.0
+git status --short bundles
+```
+
+Where a file differs, run the workflow `snapshot` for the tag. It proposes the
+difference.
+
+### Withdrawing a version
+
+1. Where it cannot wait, [roll back](#rolling-back) to the deployment before the version.
+2. Open a pull request that deletes `bundles/v0.3`, and the lines of `redirects.json`
+   that are in `v0.3`.
+3. `gate` fails and lists every page of the version. Name each one in the description, as
+   the log writes it, and say why the version goes. A redirect cannot stand in for that:
+   it stays within a version.
+4. After the merge `/` and `/latest` lead to the release before, and the addresses of the
+   version answer 404. After a rollback, promote that deployment.
+
+`detect` does not propose the version again where a pull request of `snapshot/v0.3` had its
+tag, merged or closed. `v0.1` and `v0.2` never had one. So where `v0.2` is withdrawn while
+`v0.2.0` is the latest release, `detect` proposes it once more: close that pull request.
+To bring a version back, run `snapshot` for its tag.
+
+### An exporter change that alters old versions
+
+1. Merge the change, with `EXPORTER` raised. The versions stay as they are and the gate
+   passes, but `verify` fails for each of them from now on.
+2. Run `snapshot` for the tag of every version, which opens a pull request for each:
+
+   ```bash
+   for manifest in bundles/v*/manifest.json; do
+     gh workflow run snapshot.yml --repo quantforge-rs/docs \
+       --field tag="$(jq -r .ref "$manifest")"
+   done
+   ```
+
+3. Merge them in any order, each as a release. Their descriptions list the pages that
+   read differently.
+4. See that every version is what its tag exports:
+
+   ```bash
+   gh workflow run verify.yml --repo quantforge-rs/docs
+   ```
+
+### A build that fails on release day
+
+Production stays at the deployment before for as long as nothing new is built.
+
+| What fails                                 | What to do                                                                                                                                                                                                                                        |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `snapshot`, in the job `export`            | The log names the file and the line of each mistake in the documentation of the tag, or says that the changelog has no section for the release. A tag is not moved, so mend it in a patch release, or in the exporter where the mistake is there. |
+| `snapshot`, in the job `propose`           | Start it again. It goes on from the branch that it left. In the rehearsal GitHub refused the first pull request, and the second run opened it.                                                                                                    |
+| `gate`, where it asks about pages          | Answer for the pages it lists, then select **Re-run failed jobs**.                                                                                                                                                                                |
+| `gate`, in `pnpm gate`                     | Where the site is at fault, mend it on `main` by a pull request of its own, then select **Update branch** on this one. A run that is repeated does not see the new `main`.                                                                        |
+| The preview, or production after the merge | Read the log of the build on Vercel. Each build exports `/next` from `quantforge`'s `main`, so a mistake there stops a release too: mend it there, and build production again as below.                                                           |
+
+```bash
+# exports `main`, and has Vercel build production again only where that succeeds
+gh workflow run bundles.yml --repo quantforge-rs/docs --field deploy=true
+```
+
+Where the site was built and is wrong, roll back.
 
 ## Rolling back
 

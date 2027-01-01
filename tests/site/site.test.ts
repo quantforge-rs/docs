@@ -179,7 +179,8 @@ describe("the built site", () => {
   });
 
   it("opens the latest release at /, and a version without a page there at its first", async () => {
-    assert.equal(await redirect("/"), `/${latest}`);
+    const release = versions.find(({ name }) => name === latest) as Version;
+    assert.equal(await redirect("/"), release.first);
     for (const { name, first } of versions) {
       if (routes.includes(`/${name}`)) await html(`/${name}`);
       else assert.equal(await redirect(`/${name}`), first);
@@ -635,9 +636,9 @@ describe("the MCP endpoint", () => {
     return { text: first.text, isError };
   }
 
-  /** The versions of the pages that a text names by their paths. */
+  /** The versions of the pages that a search lists by their paths. */
   const named = (text: string) =>
-    new Set([...text.matchAll(/`\/([^/`#]+)/g)].map(([, version]) => version));
+    new Set([...text.matchAll(/^ *- `\/([^/`#]+)/gm)].map(([, version]) => version));
 
   it("offers three tools that only read, to clients of either protocol", async () => {
     for (const mode of ["auto", "legacy"] as const) {
@@ -663,13 +664,13 @@ describe("the MCP endpoint", () => {
 
   it("searches the latest release, and another version where it is asked to", async () => {
     const client = await connect();
-    const { text } = await call(client, "search", { query: "sync" });
+    const { text } = await call(client, "search", { query: "quantforge" });
     assert.deepEqual([...named(text)], [latest]);
 
-    const flag = { query: "--postgres-url" };
-    const none = await call(client, "search", flag);
+    const none = await call(client, "search", { query: "xyzzy" });
     assert.match(none.text, new RegExp(`^No page of ${latest} has every word`));
-    const found = await call(client, "search", { ...flag, version: "next" });
+    const flag = { query: "--postgres-url", version: "next" };
+    const found = await call(client, "search", flag);
     assert.deepEqual([...named(found.text)], ["next"]);
     assert.match(found.text, /^- `\/next\/configuration`: Configuration$/m);
     for (const line of found.text.split("\n")) assert.ok(line.length < 400, line);
@@ -678,21 +679,27 @@ describe("the MCP endpoint", () => {
 
   it("reads a page of the latest release, and of another version by its path or the parameter", async () => {
     const client = await connect();
-    const changelog = async (version: string) =>
-      (await fetch(`${address}/${version}/changelog.md`)).text();
+    // the front matter, which names the page and its version: a changelog can be too long
+    // for one answer
+    const front = (text: string) => {
+      const [found] = /^---\n.*?\n---\n/s.exec(text) ?? [];
+      assert.ok(found, text.slice(0, 200));
+      return found;
+    };
     for (const [given, version] of [
       [{ path: "changelog" }, latest],
-      [{ path: "/v0.1/changelog" }, "v0.1"],
-      [{ path: "changelog", version: "v0.1" }, "v0.1"],
-      [{ path: `/${latest}/changelog`, version: "v0.1" }, "v0.1"],
-      [{ path: `${site}/v0.1/changelog.md` }, "v0.1"],
-      [{ path: `${site}/v0.1/changelog.md?raw=1` }, "v0.1"],
+      [{ path: "/next/changelog" }, "next"],
+      [{ path: "changelog", version: "next" }, "next"],
+      [{ path: `/${latest}/changelog`, version: "next" }, "next"],
+      [{ path: `${site}/next/changelog.md` }, "next"],
+      [{ path: `${site}/next/changelog.md?raw=1` }, "next"],
       [{ path: `${site}/latest/changelog` }, latest],
-      [{ path: "/latest/changelog", version: "v0.1" }, "v0.1"],
+      [{ path: "/latest/changelog", version: "next" }, "next"],
     ] as const) {
       const { text, isError } = await call(client, "get_page", given);
       assert.equal(isError, false);
-      assert.equal(text, await changelog(version), JSON.stringify(given));
+      const page = await (await fetch(`${address}/${version}/changelog.md`)).text();
+      assert.equal(front(text), front(page), JSON.stringify(given));
     }
     await client.close();
   });
@@ -749,7 +756,7 @@ describe("the MCP endpoint", () => {
     const client = await connect();
     for (const [given, reason] of [
       [{ path: "/next/no-such-page" }, /no page at "\/next\/no-such-page"/],
-      [{ path: `/${latest}#no-such-part` }, /has no heading "#no-such-part"/],
+      [{ path: `/${latest}/changelog#no-such-part` }, /has no heading "#no-such-part"/],
       [{ path: "changelog", version: "v9.9" }, /version/],
     ] as const) {
       const { text, isError } = await call(client, "get_page", given);
