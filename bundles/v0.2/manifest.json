@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "exporter": 2,
+  "repository": "https://github.com/quantforge-rs/quantforge",
+  "ref": "v0.2.0",
+  "commit": "fa02c5b090cae02380ce1a8ebec4da5e1fc0cd7b",
+  "version": "v0.2",
+  "files": {
+    "cli.json": "77d55655ccab08143723ea60e1fc85a2578017eb6039ea8693b111bf64050746",
+    "nav.json": "93b1ca371340a1620bcdac82abcaeabb980f454cd36cb281743dd4c68acd653d",
+    "pages/changelog.md": "5e9750c934e6c5833f79db015f02ef28c99f0d14151a1fae9a4a5f49ac95f142",
+    "pages/contributing.md": "c2912adf07787af23edb39273ecd019741abad0c87c2d4d0f662292d69f4c79c",
+    "pages/guide/credentials.md": "14fb925598110348f26492e1bae08d6f3c6c1c9679f9ecbea72cddd49f8b969e",
+    "pages/guide/determinism-contract.md": "d96952d56f48e4010e633b329edc9c856dc3bd05045052adc3c46eb867fd65e4",
+    "pages/guide/local-development.md": "c3df5cf3340fc4df55be6d78ec22d64415ac4d0e7b0a95c68ed72e95a35f0559",
+    "pages/guide/quickstart.md": "e1dc000fb73713b1ef6b1d603d2bfc19982c4b36f3e47e190f8853a99fde2ea1",
+    "pages/guide/scope-and-guardrails.md": "f5d0654936d022e8eb33abe979945c1df613d152696544304df2d953bc042730",
+    "pages/index.md": "680cf84c7e28b47f3f04c5d03a83ef8eed62dde87b529ecb692d09af4074d10b",
+    "pages/security.md": "59d161fee36c30336e3678ea7984944a7010d325e8fb49a29a66ab3ec2b19a95"
+  }
+}
