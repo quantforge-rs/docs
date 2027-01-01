@@ -1,0 +1,95 @@
+{
+  "sections": [
+    {
+      "title": "Get started",
+      "pages": [
+        {
+          "title": "QuantForge",
+          "audience": "users",
+          "route": "/v0.2",
+          "file": "pages/index.md"
+        },
+        {
+          "title": "Quickstart",
+          "audience": "users",
+          "route": "/v0.2/guide/quickstart",
+          "file": "pages/guide/quickstart.md"
+        }
+      ]
+    },
+    {
+      "title": "Guides",
+      "pages": [
+        {
+          "title": "Determinism contract",
+          "audience": "users",
+          "route": "/v0.2/guide/determinism-contract",
+          "file": "pages/guide/determinism-contract.md"
+        }
+      ]
+    },
+    {
+      "title": "Operations",
+      "pages": [
+        {
+          "title": "Scope and guardrails",
+          "audience": "operators",
+          "route": "/v0.2/guide/scope-and-guardrails",
+          "file": "pages/guide/scope-and-guardrails.md"
+        },
+        {
+          "title": "Credentials",
+          "audience": "operators",
+          "route": "/v0.2/guide/credentials",
+          "file": "pages/guide/credentials.md"
+        },
+        {
+          "title": "Security Policy",
+          "audience": "operators",
+          "route": "/v0.2/security",
+          "file": "pages/security.md"
+        }
+      ]
+    },
+    {
+      "title": "Contributing",
+      "pages": [
+        {
+          "title": "Contributing",
+          "audience": "contributors",
+          "route": "/v0.2/contributing",
+          "file": "pages/contributing.md"
+        },
+        {
+          "title": "Local development",
+          "audience": "contributors",
+          "route": "/v0.2/guide/local-development",
+          "file": "pages/guide/local-development.md"
+        }
+      ]
+    },
+    {
+      "title": "Changelog",
+      "pages": [
+        {
+          "title": "Changelog",
+          "audience": "users",
+          "route": "/v0.2/changelog",
+          "file": "pages/changelog.md"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "file": "CODE_OF_CONDUCT.md",
+      "heading": null,
+      "reason": "outside docs/, and the navigation does not list it"
+    },
+    {
+      "file": "RELEASE.md",
+      "heading": null,
+      "reason": "outside docs/, and the navigation does not list it"
+    }
+  ]
+}
